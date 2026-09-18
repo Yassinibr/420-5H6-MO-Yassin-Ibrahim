@@ -2,64 +2,40 @@
 
 session_start();
 
-require_once 'config/connexion.php';
-require_once 'config/securite.php';
+require_once __DIR__ . '/config/connexion.php';
+require_once __DIR__ . '/config/securite.php';
+require_once __DIR__ . '/controllers/RendezVousController.php';
 
-function afficherErreur($code)
-{
-    http_response_code($code);
-
-    $fichier = __DIR__ . '/views/erreurs/' . $code . '.php';
-
-    if (file_exists($fichier)) {
-        require $fichier;
-    } else {
-        echo '<h1>Erreur ' . $code . '</h1>';
-    }
-}
+$controleur = new ControleurRendezVous($pdo);
 
 $action = $_GET['action'] ?? 'accueil';
 
 switch ($action) {
-    case 'ajouter-rendez-vous':
-        require_once 'controllers/RendezVousController.php';
-        ajouterRendezVousAction($pdo);
+
+    case 'rendezvous':
+        if (isset($_GET['id'])) {
+            $controleur->afficherDetail((int) $_GET['id']);
+        } else {
+            $controleur->afficherListe();
+        }
         break;
 
     case 'nouveau-rendezvous':
-        require_once 'controllers/RendezVousController.php';
-        afficherFormulaireRendezVous();
+        $controleur->afficherFormulaire();
+        break;
+
+    case 'ajouter-rendez-vous':
+        $controleur->ajouter();
         break;
 
     case 'supprimer-rendezvous':
-        require_once 'controllers/RendezVousController.php';
-
         if (!isset($_GET['id'])) {
             http_response_code(400);
-            echo '<h1>400 - ID manquant</h1>';
+            require __DIR__ . '/views/erreurs/400.php';
             break;
         }
 
-        supprimerRendezVousAction($pdo, (int) $_GET['id']);
-        break;
-
-    case 'rendezvous':
-        require_once 'controllers/RendezVousController.php';
-
-        if (isset($_GET['id'])) {
-            afficherDetailRendezVous($pdo, (int) $_GET['id']);
-        } else {
-            afficherRendezVous($pdo);
-        }
-
-        break;
-    
-    case 'test-500':
-        afficherErreur(500);
-        break;
-
-    case 'admin':
-        afficherErreur(403);
+        $controleur->supprimer((int) $_GET['id']);
         break;
 
     case 'accueil':
@@ -68,6 +44,7 @@ switch ($action) {
         break;
 
     default:
-        afficherErreur(404);
+        http_response_code(404);
+        require __DIR__ . '/views/erreurs/404.php';
         break;
 }
