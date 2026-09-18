@@ -54,7 +54,6 @@ $recitsUtilisateurs = [
 
 <body>
 
-```
 <header>
     <h1>
         Récits Utilisateurs -
@@ -78,7 +77,7 @@ $recitsUtilisateurs = [
         </li>
 
         <li>
-            <a href="index.php?action=rendezvous">
+            <a href="/rendezvous">
                 Rendez-vous
             </a>
         </li>
@@ -143,7 +142,7 @@ $recitsUtilisateurs = [
         <?php echo htmlspecialchars($nomProjet); ?>
     </p>
 </footer>
-```
+
 
 </body>
 </html>

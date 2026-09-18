@@ -91,7 +91,7 @@ class ControleurRendezVous
             $idService
         );
 
-        header('Location: index.php?action=rendezvous');
+        header('Location: /rendezvous');
         exit;
     }
 
@@ -129,7 +129,7 @@ class ControleurRendezVous
 
         $this->modele->supprimer($id);
 
-        header('Location: index.php?action=rendezvous');
+        header('Location: /rendezvous/' . $id);
         exit;
     }
 
@@ -194,7 +194,7 @@ class ControleurRendezVous
             $idService
         );
 
-        header('Location: index.php?action=rendezvous&id=' . $id);
+        header('Location: /rendezvous');
         exit;
     }
 }

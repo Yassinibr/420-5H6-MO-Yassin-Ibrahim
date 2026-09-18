@@ -2,6 +2,6 @@
 
 <p>La méthode HTTP utilisée n'est pas autorisée pour cette action.</p>
 
-<a href="index.php?action=rendezvous">
+<a href="/rendezvous">
     Retour à la liste des rendez-vous
 </a>

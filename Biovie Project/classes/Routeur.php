@@ -3,10 +3,12 @@
 class Routeur
 {
     private $controleur;
+    private $controleurUtilisateur;
 
-    public function __construct($controleur)
+    public function __construct($controleur, $controleurUtilisateur)
     {
         $this->controleur = $controleur;
+        $this->controleurUtilisateur = $controleurUtilisateur;
     }
 
     public function router()
@@ -76,6 +78,50 @@ class Routeur
                 $this->controleur->supprimer((int) $parties[1]);
                 break;
 
+            case 'inscription':
+                if (count($parties) !== 1) {
+                    http_response_code(400);
+                    require __DIR__ . '/../views/erreurs/400.php';
+                    break;
+                }
+
+                if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+                    $this->controleurUtilisateur->afficherInscription();
+                } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                    $this->controleurUtilisateur->inscrire();
+                } else {
+                    http_response_code(405);
+                    require __DIR__ . '/../views/erreurs/405.php';
+                }
+                break;
+            
+            case 'connexion':
+                if (count($parties) !== 1) {
+                    http_response_code(400);
+                    require __DIR__ . '/../views/erreurs/400.php';
+                    break;
+                }
+
+                if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+                    $this->controleurUtilisateur->afficherConnexion();
+                } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                    $this->controleurUtilisateur->connecter();
+                } else {
+                    http_response_code(405);
+                    require __DIR__ . '/../views/erreurs/405.php';
+                }
+                break;
+
+            case 'deconnexion':
+                if (count($parties) !== 1) {
+                    http_response_code(400);
+                    require __DIR__ . '/../views/erreurs/400.php';
+                    break;
+                }
+
+                $this->controleurUtilisateur->deconnecter();
+                break;
+                
             default:
                 http_response_code(404);
                 require __DIR__ . '/../views/erreurs/404.php';

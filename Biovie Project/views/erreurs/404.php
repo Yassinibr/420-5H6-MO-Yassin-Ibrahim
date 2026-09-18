@@ -2,6 +2,6 @@
 
 <p>La page demandée n'existe pas.</p>
 
-<a href="index.php?action=rendezvous">
+<a href="/rendezvous">
     Retour à la liste des rendez-vous
 </a>

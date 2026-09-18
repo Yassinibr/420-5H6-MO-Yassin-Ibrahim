@@ -2,6 +2,6 @@
 
 <p>Vous n'avez pas l'autorisation d'accéder à cette page.</p>
 
-<a href="index.php?action=rendezvous">
+<a href="/rendezvous">
     Retour à la liste des rendez-vous
 </a>
