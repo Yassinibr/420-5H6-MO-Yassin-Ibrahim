@@ -54,10 +54,12 @@
     <?= htmlspecialchars($rendezVous['description_service']) ?>
 </p>
 
-<a href="index.php?action=modifier-rendezvous&id=<?= htmlspecialchars($rendezVous['id_rendez_vous']) ?>">
+<a href="/rendezvous-modifier/<?= htmlspecialchars($rendezVous['id_rendez_vous']) ?>">
     Modifier le rendez-vous
 </a>
 
 <br><br>
 
-<a href="index.php?action=rendezvous">Retour à la liste</a>
+<a href="/rendezvous">
+    Retour à la liste
+</a>

@@ -4,7 +4,7 @@
     Voulez-vous vraiment supprimer ce rendez-vous ?
 </p>
 
-<form method="POST" action="index.php?action=supprimer-rendezvous&id=<?= (int) $rendezVous['id_rendez_vous'] ?>">
+<form method="POST" action="/rendezvous-supprimer/<?= (int) $rendezVous['id_rendez_vous'] ?>">
 
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(genererTokenCSRF()) ?>">
 
@@ -13,7 +13,8 @@
 </form>
 
 <p>
-    <a href="index.php?action=rendezvous&id=<?= (int) $rendezVous['id_rendez_vous'] ?>">
+    <a href="/rendezvous/<?= (int) $rendezVous['id_rendez_vous'] ?>">
         Annuler
     </a>
 </p>
+

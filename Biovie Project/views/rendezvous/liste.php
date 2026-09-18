@@ -39,7 +39,7 @@
                 Statut : <?= htmlspecialchars($rv['statut']) ?>
             </p>
 
-            <a href="index.php?action=rendezvous&id=<?= (int) $rv['id_rendez_vous'] ?>">
+            <a href="/rendezvous/<?= htmlspecialchars($rv['id_rendez_vous']) ?>">
                 Voir le détail
             </a>
             

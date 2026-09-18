@@ -1,6 +1,6 @@
 <h1>Créer un rendez-vous</h1>
 
-<form method="POST" action="index.php?action=ajouter-rendez-vous">
+<form method="POST" action="/rendezvous-ajouter">
 
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(genererTokenCSRF()) ?>">
 
@@ -34,7 +34,8 @@
 </form>
 
 <p>
-    <a href="index.php?action=rendezvous">
+    <a href="/rendezvous">
         Retour à la liste
     </a>
 </p>
+
