@@ -1,46 +1,73 @@
 <?php
-// Variables de configuration et informations du projet
-$nomProjet  = 'Biovie Coiffure & Soins';
-$auteur     = 'Yassin Ibrahim';
-$versionPhp = PHP_VERSION;
 
-// Description de la problématique adaptée au salon et à la boutique
-$descriptionProbleme = "L'application Biovie permet de résoudre le manque de coordination entre la prise de rendez-vous en salon de coiffure et la gestion de l'inventaire des produits capillaires. Elle s'adresse aux clients cherchant à réserver des soins adaptés et à acheter leurs produits spécialisés en ligne, tout en aidant l'équipe du salon à gérer l'agenda et le stock. Grâce à ce suivi centralisé, les utilisateurs bénéficient de conseils sur mesure et d'un accès rapide à leurs produits préférés.";
-?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($nomProjet); ?> - Accueil</title>
-</head>
-<body>
+session_start();
 
-    <header>
-        <h1><?php echo htmlspecialchars($nomProjet); ?></h1>
-        <p>Auteur(s) : <strong><?php echo htmlspecialchars($auteur); ?></strong></p>
-        <p>Version PHP active : <code><?php echo htmlspecialchars($versionPhp); ?></code></p>
-    </header>
+require_once 'config/connexion.php';
+require_once 'config/securite.php';
 
-    <nav>
-        <ul>
-            <li><a href="index.php">Accueil</a></li>
-            <li><a href="recits.php">Récits Utilisateurs</a></li>
-            <li><a href="rendezvous.php">Réservation de Rendez-vous</a></li>
-            <li><a href="boutique.php">Boutique de Produits Capillaires</a></li>
-        </ul>
-    </nav>
+function afficherErreur($code)
+{
+    http_response_code($code);
 
-    <main>
-        <section>
-            <h2>À propos du projet</h2>
-            <p><?php echo htmlspecialchars($descriptionProbleme); ?></p>
-        </section>
-    </main>
+    $fichier = __DIR__ . '/views/erreurs/' . $code . '.php';
 
-    <footer>
-        <p>&copy; <?php echo date('Y'); ?> - <?php echo htmlspecialchars($nomProjet); ?></p>
-    </footer>
+    if (file_exists($fichier)) {
+        require $fichier;
+    } else {
+        echo '<h1>Erreur ' . $code . '</h1>';
+    }
+}
 
-</body>
-</html>
+$action = $_GET['action'] ?? 'accueil';
+
+switch ($action) {
+    case 'ajouter-rendez-vous':
+        require_once 'controllers/RendezVousController.php';
+        ajouterRendezVousAction($pdo);
+        break;
+
+    case 'nouveau-rendezvous':
+        require_once 'controllers/RendezVousController.php';
+        afficherFormulaireRendezVous();
+        break;
+
+    case 'supprimer-rendezvous':
+        require_once 'controllers/RendezVousController.php';
+
+        if (!isset($_GET['id'])) {
+            http_response_code(400);
+            echo '<h1>400 - ID manquant</h1>';
+            break;
+        }
+
+        supprimerRendezVousAction($pdo, (int) $_GET['id']);
+        break;
+
+    case 'rendezvous':
+        require_once 'controllers/RendezVousController.php';
+
+        if (isset($_GET['id'])) {
+            afficherDetailRendezVous($pdo, (int) $_GET['id']);
+        } else {
+            afficherRendezVous($pdo);
+        }
+
+        break;
+    
+    case 'test-500':
+        afficherErreur(500);
+        break;
+
+    case 'admin':
+        afficherErreur(403);
+        break;
+
+    case 'accueil':
+        echo '<h1>Biovie Coiffure & Soins</h1>';
+        echo '<p>Bienvenue sur notre application.</p>';
+        break;
+
+    default:
+        afficherErreur(404);
+        break;
+}
