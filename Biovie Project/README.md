@@ -1,21 +1,29 @@
 ## Version du projet
 
-Version : Chapitre 3 – Routage et écritures
+Version : Chapitre 4 – MVC orienté objet, routage et authentification
 
-Branche de développement : `chapitre-03-routage-ecritures`
+Branche de développement : `chapitre-04-poo-authentification`
 
-## Fonctionnalités du chapitre 3
+## Fonctionnalités du chapitre 4
 
 L'application permet actuellement :
 
 * d'afficher la liste des rendez-vous;
 * d'afficher le détail d'un rendez-vous;
 * de créer un rendez-vous;
-* de vérifier la disponibilité d'un créneau pour une coiffeuse;
+* de modifier un rendez-vous;
 * de supprimer un rendez-vous après confirmation;
+* de vérifier la disponibilité d'un créneau pour une coiffeuse;
 * de gérer les erreurs HTTP 400, 403, 404, 405 et 500;
 * de protéger les formulaires avec un jeton CSRF;
+* d'utiliser des modèles et contrôleurs orientés objet;
+* de partager une connexion PDO entre les modèles;
+* d'utiliser une classe Vue pour centraliser l'affichage;
+* d'utiliser un routeur avec des URLs lisibles;
+* de créer un compte avec un mot de passe haché;
+* de se connecter et de se déconnecter;
 * d'utiliser les sessions PHP;
+* d'afficher le nom de l'utilisateur connecté dans le template;
 * d'utiliser Xdebug avec VS Code pour le débogage.
 
 ## Récits utilisateurs
@@ -52,4 +60,6 @@ Critères d'acceptation :
 
 ## État de la remise
 
-Le chapitre 3 est fonctionnel pour la gestion des rendez-vous. Les fonctionnalités non réalisées sont identifiées dans les récits utilisateurs et ne sont pas présentées comme complétées.
+Le chapitre 4 est fonctionnel pour la gestion des rendez-vous, la modification des rendez-vous et l'authentification des utilisateurs.
+
+Les fonctionnalités non réalisées sont identifiées dans les récits utilisateurs et ne sont pas présentées comme complétées.

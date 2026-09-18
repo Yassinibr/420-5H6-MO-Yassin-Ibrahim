@@ -2,8 +2,6 @@
 $csrfToken = genererTokenCSRF();
 ?>
 
-<!DOCTYPE html>
-<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <base href="/">
@@ -49,5 +47,3 @@ $csrfToken = genererTokenCSRF();
     <a href="/inscription">Créer un compte</a>
 </p>
 
-</body>
-</html>

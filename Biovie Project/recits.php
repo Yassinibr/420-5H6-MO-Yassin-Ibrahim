@@ -69,7 +69,7 @@ $recitsUtilisateurs = [
 <nav>
     <ul>
         <li>
-            <a href="index.php">Accueil</a>
+            <a href="/">Accueil</a>
         </li>
 
         <li>
