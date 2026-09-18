@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../models/RendezVous.php';
+require_once __DIR__ . '/../classes/Vue.php';
 require_once __DIR__ . '/../config/securite.php';
 
 class ControleurRendezVous
@@ -16,7 +17,9 @@ class ControleurRendezVous
     {
         $rendezVous = $this->modele->getAll();
 
-        require __DIR__ . '/../views/rendezvous/liste.php';
+        Vue::afficher('rendezvous/liste', [
+            'rendezVous' => $rendezVous
+        ]);
     }
 
     public function afficherDetail($id)
@@ -29,12 +32,14 @@ class ControleurRendezVous
             return;
         }
 
-        require __DIR__ . '/../views/rendezvous/detail.php';
+        Vue::afficher('rendezvous/detail', [
+            'rendezVous' => $rendezVous
+        ]);
     }
 
     public function afficherFormulaire()
     {
-        require __DIR__ . '/../views/rendezvous/formulaire.php';
+        Vue::afficher('rendezvous/formulaire');
     }
 
     public function ajouter()
@@ -102,7 +107,9 @@ class ControleurRendezVous
                 return;
             }
 
-            require __DIR__ . '/../views/rendezvous/confirmation-suppression.php';
+            Vue::afficher('rendezvous/confirmation-suppression', [
+                'rendezVous' => $rendezVous
+            ]);
             return;
         }
 
@@ -137,7 +144,9 @@ class ControleurRendezVous
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-            require __DIR__ . '/../views/rendezvous/formulaire-modification.php';
+            Vue::afficher('rendezvous/formulaire-modification', [
+                'rendezVous' => $rendezVous
+            ]);
             return;
         }
 
