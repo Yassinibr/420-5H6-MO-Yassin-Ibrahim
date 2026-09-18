@@ -39,6 +39,8 @@ class RendezVous extends Modele
                 rv.date,
                 rv.heure,
                 rv.statut,
+                rv.id_coiffeuse,
+                rv.id_service,
                 c.prenom_client,
                 c.nom__client,
                 c.email_client,
@@ -120,5 +122,50 @@ class RendezVous extends Modele
         $stmt->execute([
             'id' => $id
         ]);
+    }
+    public function modifier($id, $date, $heure, $idCoiffeuse, $idService)
+    {
+        $sql = "
+            UPDATE rendez_vous
+            SET
+                `date` = :date,
+                heure = :heure,
+                id_coiffeuse = :id_coiffeuse,
+                id_service = :id_service
+            WHERE id_rendez_vous = :id
+        ";
+
+        $stmt = $this->getPDO()->prepare($sql);
+
+        $stmt->execute([
+            'date' => $date,
+            'heure' => $heure,
+            'id_coiffeuse' => $idCoiffeuse,
+            'id_service' => $idService,
+            'id' => $id
+        ]);
+    }
+
+    public function existeAutre($date, $heure, $idCoiffeuse, $id)
+    {
+        $sql = "
+            SELECT COUNT(*)
+            FROM rendez_vous
+            WHERE `date` = :date
+            AND heure = :heure
+            AND id_coiffeuse = :id_coiffeuse
+            AND id_rendez_vous != :id
+        ";
+
+        $stmt = $this->getPDO()->prepare($sql);
+
+        $stmt->execute([
+            'date' => $date,
+            'heure' => $heure,
+            'id_coiffeuse' => $idCoiffeuse,
+            'id' => $id
+        ]);
+
+        return $stmt->fetchColumn() > 0;
     }
 }

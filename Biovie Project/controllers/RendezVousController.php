@@ -125,4 +125,67 @@ class ControleurRendezVous
         header('Location: index.php?action=rendezvous');
         exit;
     }
+
+    public function modifier($id)
+    {
+        $rendezVous = $this->modele->getById($id);
+
+        if (!$rendezVous) {
+            http_response_code(404);
+            require __DIR__ . '/../views/erreurs/404.php';
+            return;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+            require __DIR__ . '/../views/rendezvous/formulaire-modification.php';
+            return;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            require __DIR__ . '/../views/erreurs/405.php';
+            return;
+        }
+
+        $token = $_POST['csrf_token'] ?? '';
+
+        if (!verifierTokenCSRF($token)) {
+            http_response_code(400);
+            require __DIR__ . '/../views/erreurs/400.php';
+            return;
+        }
+
+        $date = $_POST['date'] ?? '';
+        $heure = $_POST['heure'] ?? '';
+        $idCoiffeuse = filter_input(INPUT_POST, 'id_coiffeuse', FILTER_VALIDATE_INT);
+        $idService = filter_input(INPUT_POST, 'id_service', FILTER_VALIDATE_INT);
+
+        if (
+            empty($date) ||
+            empty($heure) ||
+            $idCoiffeuse === false ||
+            $idService === false
+        ) {
+            http_response_code(400);
+            require __DIR__ . '/../views/erreurs/400.php';
+            return;
+        }
+
+        if ($this->modele->existeAutre($date, $heure, $idCoiffeuse, $id)) {
+            http_response_code(400);
+            require __DIR__ . '/../views/erreurs/400.php';
+            return;
+        }
+
+        $this->modele->modifier(
+            $id,
+            $date,
+            $heure,
+            $idCoiffeuse,
+            $idService
+        );
+
+        header('Location: index.php?action=rendezvous&id=' . $id);
+        exit;
+    }
 }

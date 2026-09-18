@@ -38,6 +38,16 @@ switch ($action) {
         $controleur->supprimer((int) $_GET['id']);
         break;
 
+    case 'modifier-rendezvous':
+    if (!isset($_GET['id'])) {
+        http_response_code(400);
+        require __DIR__ . '/views/erreurs/400.php';
+        break;
+    }
+
+    $controleur->modifier((int) $_GET['id']);
+    break;
+
     case 'accueil':
         echo '<h1>Biovie Coiffure & Soins</h1>';
         echo '<p>Bienvenue sur notre application.</p>';
