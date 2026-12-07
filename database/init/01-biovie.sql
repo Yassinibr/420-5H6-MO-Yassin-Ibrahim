@@ -3,6 +3,8 @@ SET NAMES utf8mb4;
 -- Tables de Biovie, d'après le modèle SQL/MySQLWorkbench.mwb.
 -- L'image MySQL exécute ce script dans la base indiquée par DB_DATABASE (.env),
 -- seulement lors de la première initialisation du volume mysql_data.
+-- Les clés primaires de rendez_vous et commande sont simples : MySQL 8.4 exige
+-- une clé unique sur la colonne référencée par une clé étrangère.
 
 CREATE TABLE client (
   id_client INT NOT NULL AUTO_INCREMENT,
@@ -39,7 +41,7 @@ CREATE TABLE rendez_vous (
   id_client INT NOT NULL,
   id_coiffeuse INT NOT NULL,
   id_service INT NOT NULL,
-  PRIMARY KEY (id_rendez_vous, id_client, id_coiffeuse, id_service),
+  PRIMARY KEY (id_rendez_vous),
   INDEX fk_rendez_vous_client_idx (id_client),
   INDEX fk_rendez_vous_coiffeuse1_idx (id_coiffeuse),
   INDEX fk_rendez_vous_service1_idx (id_service),
@@ -62,7 +64,7 @@ CREATE TABLE commande (
   date_commande VARCHAR(45) NOT NULL,
   statut_commande VARCHAR(45) NOT NULL,
   id_client INT NOT NULL,
-  PRIMARY KEY (id_commande, id_client),
+  PRIMARY KEY (id_commande),
   INDEX fk_commande_client1_idx (id_client),
   CONSTRAINT fk_commande_client1 FOREIGN KEY (id_client) REFERENCES client (id_client)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
