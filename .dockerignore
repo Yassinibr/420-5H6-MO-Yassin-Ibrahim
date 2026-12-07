@@ -1,9 +1,13 @@
 .git
 .github
 .env*
-**/.vscode
+.vscode
 node_modules
 vendor
 *.log
-database
+database/*.sqlite*
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
 SQL

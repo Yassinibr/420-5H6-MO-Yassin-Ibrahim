@@ -4,9 +4,7 @@ services:
     ports:
       - '8080:80'
     volumes:
-      - './Biovie Project:/var/www/html'
-    env_file:
-      - .env
+      - .:/var/www/html
     depends_on:
       - db
 
@@ -20,8 +18,7 @@ services:
       MYSQL_PASSWORD: ${DB_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
     volumes:
-      - mysql_data:/var/lib/mysql
-      - ./database/init:/docker-entrypoint-initdb.d:ro
+      - laravel_mysql_data:/var/lib/mysql
 
 volumes:
-  mysql_data:
+  laravel_mysql_data:
