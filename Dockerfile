@@ -10,6 +10,9 @@ RUN apt-get update \
 # Composer est copié depuis son image officielle.
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
+# Limites de téléversement de PHP (photo d'inspiration).
+COPY docker/php.ini /usr/local/etc/php/conf.d/televersement.ini
+
 # Apache sert uniquement le dossier public/ de Laravel.
 COPY docker/apache-vhost.conf /etc/apache2/sites-available/000-default.conf
 

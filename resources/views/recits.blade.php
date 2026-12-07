@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('titre', 'Récits utilisateurs')
+@section('titre', __('app.nav.recits'))
 
 @section('contenu')
     <h1>Récits utilisateurs</h1>
@@ -24,6 +24,13 @@
         <li>Un formulaire prérempli permet de modifier un rendez-vous, avec la même vérification du créneau.</li>
         <li>Un rendez-vous peut être supprimé après confirmation.</li>
         <li>Un rendez-vous annulé n'est pas affiché.</li>
+    </ul>
+    <p>Critères ajoutés au chapitre 8 :</p>
+    <ul>
+        <li>Le client peut joindre une photo d'inspiration facultative (JPG, PNG ou WebP, 4 Mo au maximum), visible dans le détail.</li>
+        <li>La photo peut être remplacée ou supprimée seule, sans supprimer le rendez-vous.</li>
+        <li>Une recherche par client, coiffeuse ou service affiche au plus 8 rendez-vous, avec un lien vers leur détail.</li>
+        <li>L'interface est offerte en français et en anglais.</li>
     </ul>
 
     <h2>US-02 – Filtrer les produits</h2>
