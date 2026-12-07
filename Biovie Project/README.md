@@ -1,8 +1,59 @@
 ## Version du projet
 
-Version : Chapitre 4 – MVC orienté objet, routage et authentification
+Version : Chapitre 5 – Docker et intégration continue
 
-Branche de développement : `chapitre-04-poo-authentification`
+Branche de développement : `chapitre-05-docker`
+
+## Exécuter le projet avec Docker
+
+L'application fonctionne avec PHP 8.2, Apache et MySQL 8.4 dans des conteneurs Docker. Les fichiers Docker se trouvent à la racine du dépôt; le code de l'application reste dans `Biovie Project/`.
+
+Prérequis : Git, Docker Desktop (avec WSL 2) et un éditeur.
+
+Depuis la racine du dépôt, au premier démarrage seulement :
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Adaptez ensuite `.env` à votre poste. Ce fichier n'entre ni dans Git ni dans l'image.
+
+Démarrer :
+
+```powershell
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+```
+
+* Application : http://localhost:8080/rendezvous
+* MySQL (Workbench) : `127.0.0.1`, port `3307`, avec `DB_USERNAME` et `DB_PASSWORD` de `.env`
+
+L'application joint MySQL par le nom de service `db`, sur le port 3306 du réseau Docker.
+
+Arrêter et redémarrer :
+
+```powershell
+docker compose stop
+docker compose start
+docker compose down
+docker compose up -d
+```
+
+`docker compose down` conserve le volume `mysql_data` et donc les données.
+
+### Reconstruire la base de données
+
+Les scripts de `database/init` créent les tables et les données de démonstration seulement quand le volume `mysql_data` est vide. Pour repartir volontairement d'une base vide (toutes les données ajoutées seront perdues) :
+
+```powershell
+docker compose down -v
+docker compose up -d
+```
+
+### Intégration continue
+
+Le workflow `.github/workflows/ci.yml` construit l'image Docker et vérifie la syntaxe de `index.php` à chaque push et pull request.
 
 ## Fonctionnalités du chapitre 4
 

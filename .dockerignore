@@ -1,0 +1,9 @@
+.git
+.github
+.env*
+**/.vscode
+node_modules
+vendor
+*.log
+database
+SQL

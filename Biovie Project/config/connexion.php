@@ -1,13 +1,15 @@
 <?php
 
-$host = 'localhost';
-$dbname = 'mydb';
-$username = 'root';
-$password = 'mysql';
+// Les valeurs viennent du fichier .env, transmis au conteneur par Docker Compose.
+$host = getenv('DB_HOST') ?: 'db';
+$port = getenv('DB_PORT') ?: '3306';
+$dbname = getenv('DB_DATABASE');
+$username = getenv('DB_USERNAME');
+$password = getenv('DB_PASSWORD');
 
 try {
     $pdo = new PDO(
-        "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
+        "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4",
         $username,
         $password
     );
