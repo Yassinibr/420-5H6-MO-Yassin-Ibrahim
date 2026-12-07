@@ -2,9 +2,9 @@
 
 ## Version du projet
 
-Version : Chapitre 6 – Laravel 12 dans Docker
+Version : Chapitre 7 – Eloquent, CRUD et transactions
 
-Branche de développement : `chapitre-06-laravel`
+Branche de développement : `chapitre-07-eloquent`
 
 L'application PHP du chapitre 4 reste accessible avec l'étiquette `projet-chapitre-04`. Ce dépôt contient maintenant seulement la solution Laravel.
 
@@ -32,15 +32,15 @@ docker compose config --quiet
 docker compose up --build -d
 docker compose exec app composer install
 docker compose exec app php artisan key:generate
-docker compose exec app php artisan migrate
+docker compose exec app php artisan migrate:fresh --seed
 ```
 
 * `Copy-Item` crée le fichier local `.env` à partir du modèle. Ne le refaites pas sur un `.env` déjà configuré.
 * `composer install` crée `vendor/` dans le dossier du projet, qui est monté dans le conteneur.
 * `key:generate` écrit la clé `APP_KEY` dans `.env`.
-* `migrate` crée toutes les tables dans la base MySQL neuve.
+* `migrate:fresh --seed` supprime toutes les tables, les recrée avec les migrations, puis ajoute les données de démonstration. Utilisez-la seulement sur la base locale jetable.
 
-Si `migrate` affiche une erreur de connexion au premier démarrage, MySQL n'a pas fini son initialisation : attendez quelques secondes (`docker compose logs db`) et recommencez.
+Si la migration affiche une erreur de connexion au premier démarrage, MySQL n'a pas fini son initialisation : attendez quelques secondes (`docker compose logs db`) et recommencez.
 
 Ouvrez ensuite http://localhost:8080.
 
@@ -87,9 +87,40 @@ Les autres tables (`cache`, `jobs`, `sessions`, `password_reset_tokens`, etc.) s
 
 Le workflow `.github/workflows/ci.yml` construit l'image Docker de Laravel et vérifie la syntaxe de `public/index.php` à chaque push et pull request.
 
+## Routes principales
+
+| Méthode | Adresse | Action |
+|---|---|---|
+| GET | `/` | Redirige vers la liste des rendez-vous |
+| GET | `/rendez-vous` | Liste paginée (10 par page) |
+| GET | `/rendez-vous/create` | Formulaire de réservation |
+| POST | `/rendez-vous` | Enregistre un rendez-vous |
+| GET | `/rendez-vous/{id}` | Détail (date, heure, client, coiffeuse, service, tarif) |
+| GET | `/rendez-vous/{id}/edit` | Formulaire de modification prérempli |
+| PUT | `/rendez-vous/{id}` | Enregistre la modification |
+| DELETE | `/rendez-vous/{id}` | Supprime le rendez-vous |
+| GET | `/recits` | Page des récits utilisateurs |
+
+Aucune écriture n'utilise `GET` : les formulaires envoient `POST`, avec `@method('PUT')` ou `@method('DELETE')` et le jeton `@csrf`.
+
+## Réalisation du récit US-01 dans Laravel
+
+* **Modèles et relations** : `RendezVous` appartient à un `User` (client), une `Coiffeuse` et un `Service` (`belongsTo`); chacun d'eux a plusieurs rendez-vous (`hasMany`). La date est convertie en objet date et le prix en décimal à 2 chiffres.
+* **Données liées** : `DatabaseSeeder` crée 8 clients, 4 coiffeuses, 4 services et 25 rendez-vous confirmés (3 pages de liste).
+* **Cas limites du seeder** : un rendez-vous annulé (présent dans la base, mais caché) et une coiffeuse sans aucun rendez-vous.
+* **Affichage efficace** : la liste charge les clients, coiffeuses et services avec `with()`, pour éviter une requête par ligne.
+* **Liste vide** : le message « Aucun rendez-vous pour le moment » s'affiche.
+* **Adresse invalide** : `/rendez-vous/abc` ou un numéro inexistant répond 404.
+* **Visibilité côté serveur** : un rendez-vous annulé n'apparaît pas dans la liste, et son détail, sa modification et sa suppression répondent 404.
+* **Validation** : `RendezVousRequest` (Form Request) vérifie la date (pas dans le passé), l'heure, l'existence du client, de la coiffeuse et du service, ainsi que le créneau libre de la coiffeuse. Les erreurs s'affichent en français sans perdre la saisie (`old()`).
+* **Réussite** : chaque création, modification ou suppression redirige et affiche un message de confirmation.
+* **Transaction** : non nécessaire. Réserver, modifier ou supprimer un rendez-vous fait une seule écriture. La contrainte unique (`coiffeuse_id`, `date`, `heure`) de la base protège aussi le créneau si deux réservations arrivent en même temps.
+
 ## Récits utilisateurs
 
-Les fonctionnalités du chapitre 4 seront reconstruites dans Laravel lors des prochains chapitres. La page des récits sera ajoutée au chapitre 7.
+Les récits sont aussi affichés sur la page `/recits` de l'application.
+
+Récits à réaliser : US-01 (chapitre 7), puis US-03 et US-02 dans les prochains chapitres.
 
 ### US-01 – Réserver un rendez-vous
 
@@ -97,13 +128,20 @@ Les fonctionnalités du chapitre 4 seront reconstruites dans Laravel lors des pr
 **je veux** réserver un créneau de coiffure en choisissant le coiffeur et le type de soin,
 **afin de** planifier mon rendez-vous rapidement sans avoir à téléphoner au salon.
 
-**Statut : Non commencé dans Laravel** (le schéma est prêt)
+**Statut : Complété** (chapitre 7, Laravel)
 
 Critères d'acceptation :
 
 * Le système vérifie qu'un créneau avec une même coiffeuse n'est pas déjà réservé.
 * L'utilisateur reçoit les informations de sa réservation, incluant la date et le tarif du service.
 * Un formulaire permet de créer un rendez-vous.
+
+Critères ajoutés au chapitre 7 pour compléter le CRUD :
+
+* La liste des rendez-vous est paginée et affiche la date, l'heure, le client, la coiffeuse, le service et le tarif.
+* Un formulaire prérempli permet de modifier un rendez-vous, avec la même vérification du créneau.
+* Un rendez-vous peut être supprimé après confirmation.
+* Un rendez-vous annulé n'est pas affiché.
 
 ### US-02 – Filtrer les produits
 
@@ -123,4 +161,4 @@ Critères d'acceptation :
 
 ## État de la remise
 
-Laravel 12 fonctionne dans Docker avec MySQL, et les migrations recréent tout le schéma du chapitre 1. Aucune fonctionnalité des récits n'est encore reconstruite dans Laravel.
+Le récit US-01 est reconstruit dans Laravel avec Eloquent et Blade, et la ressource rendez-vous offre toutes les opérations CRUD. US-02 et US-03 ne sont pas encore réalisés.

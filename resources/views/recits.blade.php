@@ -1,0 +1,44 @@
+@extends('layouts.app')
+
+@section('titre', 'Récits utilisateurs')
+
+@section('contenu')
+    <h1>Récits utilisateurs</h1>
+
+    <h2>US-01 – Réserver un rendez-vous</h2>
+    <p>
+        <strong>En tant que</strong> client du salon,
+        <strong>je veux</strong> réserver un créneau de coiffure en choisissant le coiffeur et le type de soin,
+        <strong>afin de</strong> planifier mon rendez-vous rapidement sans avoir à téléphoner au salon.
+    </p>
+    <p><strong>Statut : Complété</strong> (chapitre 7, Laravel)</p>
+    <p>Critères d'acceptation :</p>
+    <ul>
+        <li>Le système vérifie qu'un créneau avec une même coiffeuse n'est pas déjà réservé.</li>
+        <li>L'utilisateur reçoit les informations de sa réservation, incluant la date et le tarif du service.</li>
+        <li>Un formulaire permet de créer un rendez-vous.</li>
+    </ul>
+    <p>Critères ajoutés au chapitre 7 pour compléter le CRUD :</p>
+    <ul>
+        <li>La liste des rendez-vous est paginée et affiche la date, l'heure, le client, la coiffeuse, le service et le tarif.</li>
+        <li>Un formulaire prérempli permet de modifier un rendez-vous, avec la même vérification du créneau.</li>
+        <li>Un rendez-vous peut être supprimé après confirmation.</li>
+        <li>Un rendez-vous annulé n'est pas affiché.</li>
+    </ul>
+
+    <h2>US-02 – Filtrer les produits</h2>
+    <p>
+        <strong>En tant que</strong> acheteur en ligne,
+        <strong>je veux</strong> filtrer la boutique de produits par type de cheveux,
+        <strong>afin de</strong> trouver rapidement un produit adapté à mes besoins.
+    </p>
+    <p><strong>Statut : Non commencé</strong></p>
+
+    <h2>US-03 – Mettre à jour le stock</h2>
+    <p>
+        <strong>En tant que</strong> gestionnaire du salon,
+        <strong>je veux</strong> mettre à jour la quantité en stock d'un produit capillaire,
+        <strong>afin de</strong> éviter de vendre des articles qui sont en rupture de stock.
+    </p>
+    <p><strong>Statut : Non commencé</strong></p>
+@endsection
