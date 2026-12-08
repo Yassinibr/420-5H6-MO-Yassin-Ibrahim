@@ -2,9 +2,9 @@
 
 ## Version du projet
 
-Version : Chapitre 10 – Tests et intégration continue
+Version : Chapitre 11 – API HTTP/JSON
 
-Branche de développement : `chapitre-10-tests`
+Branche de développement : `chapitre-11-api`
 
 L'application PHP du chapitre 4 reste accessible avec l'étiquette `projet-chapitre-04`. Ce dépôt contient maintenant seulement la solution Laravel.
 
@@ -107,6 +107,90 @@ Règles de suppression des clés étrangères :
 
 Les autres tables (`cache`, `jobs`, `sessions`, `password_reset_tokens`, etc.) sont fournies par Laravel.
 
+## API JSON (chapitre 11)
+
+L'API expose les **rendez-vous** avec un CRUD complet. Elle est destinée à l'application mobile du cours 420-5J6. Laravel ajoute le préfixe `/api` aux routes de `routes/api.php`.
+
+### Authentification par jeton (Sanctum)
+
+1. Le client envoie son courriel et son mot de passe à `POST /api/login`. Il reçoit un jeton Bearer, valide 24 heures.
+2. Il envoie ce jeton à chaque requête dans l'en-tête `Authorization: Bearer <jeton>`, avec `Accept: application/json`.
+3. `POST /api/logout` révoque le jeton. Réutilisé ensuite, il donne 401.
+
+**Toutes les routes des rendez-vous exigent le jeton, même les lectures.** Un rendez-vous contient des données personnelles (client, horaire), il n'est donc pas public. Un client reçoit seulement ses rendez-vous; le gérant reçoit l'agenda complet.
+
+Le propriétaire d'un rendez-vous créé est **toujours le compte du jeton**. Un champ `user_id` envoyé par le client est ignoré.
+
+### Contrat
+
+| Méthode et chemin | Paramètres | Accès | Réponses |
+|---|---|---|---|
+| `POST /api/login` | `email`, `password` | public, **6 essais/minute** | 200 (`token`, `expires_at`, `user`), 422, 429 |
+| `POST /api/logout` | — | jeton | 204, 401 |
+| `GET /api/rendez-vous` | `page` (facultatif) | jeton : ses rendez-vous (client) ou tous (gérant) | 200 avec `data`, `links`, `meta` (10 par page), 401 |
+| `GET /api/rendez-vous/{id}` | identifiant dans l'URL | jeton + policy `view` (propriétaire ou gérant) | 200, 401, 403, 404 (absent ou annulé) |
+| `POST /api/rendez-vous` | `date` (AAAA-MM-JJ), `heure` (HH:MM), `coiffeuse_id`, `service_id` | jeton + policy `create` | 201, 401, 422 (dont créneau déjà pris), 429 |
+| `PUT /api/rendez-vous/{id}` | les 4 champs (tous requis) | jeton + policy `update` (**propriétaire seulement**) | 200, 401, 403, 404, 422 |
+| `PATCH /api/rendez-vous/{id}` | seulement les champs à changer | jeton + policy `update` | 200, 401, 403, 404, 422 |
+| `DELETE /api/rendez-vous/{id}` | — | jeton + policy `delete` (propriétaire ou gérant) | 204, 401, 403, 404 |
+
+* **Limites** : 6 connexions par minute (`throttle:6,1`) et 60 requêtes par minute sur les routes protégées (`throttle:60,1`). Au-delà, l'API répond 429.
+* **Ordre des contrôles d'une écriture** : `auth:sanctum` (401), puis la policy dans `RendezVousApiRequest::authorize()` (403), puis la validation (422).
+* **Erreurs** : elles sont toujours en JSON sous `/api`, même sans en-tête `Accept`. Les messages 403 et 404 sont courts (« Cette action n'est pas autorisée pour ce compte. », « Ressource introuvable. ») et ne montrent jamais de trace interne.
+* **Champs renvoyés** (`RendezVousResource`) : seulement les champs utiles. Il n'y a ni courriel, ni mot de passe, ni chemin de fichier interne. `with()` charge le client, la coiffeuse et le service sans requête par ligne (problème N+1).
+
+### Exemple réel de réponse
+
+`POST /api/rendez-vous` avec le jeton de `client1@biovie.test`, et un `user_id` de 3 envoyé volontairement (il est ignoré) : réponse **201 Created**.
+
+```json
+{
+  "data": {
+    "id": 27,
+    "date": "2027-02-05",
+    "heure": "10:00",
+    "statut": "Confirmé",
+    "a_une_photo": false,
+    "client": { "id": 2, "nom": "Sophie Tremblay" },
+    "coiffeuse": { "id": 1, "nom": "Julie Côté", "specialite": "Coloration" },
+    "service": { "id": 2, "nom": "Coupe homme", "prix": 35, "duree_minutes": 30 }
+  }
+}
+```
+
+### Postman
+
+Le dossier `postman/` contient :
+
+* `Biovie-API.postman_collection.json` : 12 requêtes avec leurs vérifications. La connexion, les cinq requêtes CRUD (lister, détail, créer, modifier avec `PUT`, supprimer) et l'écriture **sans jeton** (401) sont obligatoires. Les autres essais montrent les autres refus : détail absent (404), création invalide (422), modification d'un rendez-vous d'un autre client (403), déconnexion (204) et écriture avec le jeton révoqué (401).
+* `Biovie-local.postman_environment.json` : l'environnement « Biovie local » (`host` = `http://localhost:8080`).
+
+Utilisation :
+
+1. Dans Postman, faites **Import** des deux fichiers, puis choisissez l'environnement **Biovie local**.
+2. Dans l'environnement, entrez le mot de passe du compte de démonstration dans `mot_de_passe` (valeur actuelle seulement). Le fichier n'en contient aucun.
+3. Lancez les requêtes dans l'ordre, ou toute la collection avec le **Collection Runner**. La requête de connexion enregistre le jeton dans `{{jeton_postman}}`; les écritures l'utilisent avec **Bearer Token**. La dernière requête vide la variable.
+
+Ne partagez jamais un environnement exporté qui contient un jeton ou un mot de passe.
+
+### Tests de l'API
+
+`tests/Feature/RendezVousApiTest.php` (21 tests) vérifie :
+
+* la connexion : vrai jeton utilisable, 422, et 429 à la 7e tentative;
+* la révocation à la déconnexion;
+* le 401 sans jeton (lectures et écritures);
+* la liste paginée, limitée aux rendez-vous du client;
+* le 200, le 403 et le 404 du détail;
+* la création au nom du compte du jeton (201);
+* le 422 et le créneau déjà pris;
+* le `PUT` complet, et le `PATCH` partiel qui vérifie aussi le créneau;
+* le 403 pour un autre compte et pour le gérant, avec des données inchangées;
+* le 204 à la suppression;
+* le 429 après 60 requêtes par minute.
+
+`Sanctum::actingAs()` simule le compte : le CI n'a besoin d'aucun vrai jeton.
+
 ## Tests automatisés
 
 ### Lancer les tests
@@ -122,7 +206,7 @@ docker compose exec app php artisan test tests/Feature/AutorisationTest.php
 docker compose exec app php artisan test --filter=un_autre_client_recoit_403
 ```
 
-Sous Windows, le dossier monté rend le premier test lent (environ 20 secondes, le temps de créer les tables). Dans le CI, les 63 tests prennent environ 5 secondes.
+Sous Windows, le dossier monté rend le premier test lent (environ 20 secondes, le temps de créer les tables). Dans le CI, les 84 tests prennent quelques secondes.
 
 ### Base de données de test isolée
 
