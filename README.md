@@ -11,7 +11,7 @@ Application web d'un salon de coiffure :
 | Élément | Valeur |
 |---|---|
 | Dépôt Git | https://github.com/Yassinibr/420-5H6-MO-Yassin-Ibrahim |
-| Application publiée (HTTPS) | **À COMPLÉTER après le déploiement sur Render** |
+| Application publiée (HTTPS) | **https://biovie.onrender.com** (plan gratuit de Render : la première visite après 15 minutes sans activité prend environ 1 minute) |
 | Branche de travail | `projet-final` |
 | Version remise | étiquette `projet-final` |
 | Collection Postman | `testpostman/` |
@@ -191,7 +191,7 @@ Le dossier `testpostman/` contient :
 
 Utilisation :
 
-1. Dans Postman, faites **Import** des fichiers de `testpostman/`, puis choisissez l'environnement **Biovie local** (ou **Biovie production**, après y avoir mis l'adresse HTTPS de Render).
+1. Dans Postman, faites **Import** des fichiers de `testpostman/`, puis choisissez l'environnement **Biovie local** (ou **Biovie production**, pour le site en ligne https://biovie.onrender.com).
 2. Dans l'environnement, entrez le mot de passe du compte de démonstration dans `mot_de_passe` (valeur actuelle seulement). Le fichier n'en contient aucun.
 3. Lancez les requêtes dans l'ordre, ou toute la collection avec le **Collection Runner**. La requête de connexion enregistre le jeton dans `{{jeton_postman}}`; les écritures l'utilisent avec **Bearer Token**. La dernière requête vide la variable.
 
