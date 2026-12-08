@@ -35,6 +35,9 @@ abstract class TestCase extends BaseTestCase
 
         // Aucun appel réel vers un service externe (Google reCAPTCHA) : chaque test doit le simuler.
         Http::preventStrayRequests();
+
+        // Les tests PHP n'ont pas besoin du JavaScript compilé par Vite (public/build).
+        $this->withoutVite();
     }
 
     protected function client(array $attributs = []): User

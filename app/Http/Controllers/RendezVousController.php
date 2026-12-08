@@ -17,11 +17,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RendezVousController extends Controller
 {
-    /**
-     * Disque privé (storage/app/private) : les photos ne sont pas accessibles
-     * directement par une adresse publique, seulement par la route photo().
-     */
-    private const DISQUE = 'local';
+    // Les photos ne sont jamais accessibles par une adresse publique : seulement par la route photo().
     private const DOSSIER_PHOTOS = 'rendez-vous';
 
     /**
@@ -55,7 +51,7 @@ class RendezVousController extends Controller
         $donnees['user_id'] = $request->user()->id;
 
         if ($request->hasFile('photo')) {
-            $donnees['photo_inspiration'] = $request->file('photo')->store(self::DOSSIER_PHOTOS, self::DISQUE);
+            $donnees['photo_inspiration'] = $request->file('photo')->store(self::DOSSIER_PHOTOS, $this->disque());
         }
 
         $rendezVous = RendezVous::create($donnees);
@@ -95,14 +91,14 @@ class RendezVousController extends Controller
         // Sans nouveau fichier, l'ancienne photo est conservée (la colonne n'est pas modifiée).
         if ($request->hasFile('photo')) {
             $ancienne = $rendezVous->photo_inspiration;
-            $donnees['photo_inspiration'] = $request->file('photo')->store(self::DOSSIER_PHOTOS, self::DISQUE);
+            $donnees['photo_inspiration'] = $request->file('photo')->store(self::DOSSIER_PHOTOS, $this->disque());
         }
 
         $rendezVous->update($donnees);
 
         // Remplacement : on supprime l'ancien fichier du disque seulement après l'enregistrement réussi.
         if (! empty($ancienne)) {
-            Storage::disk(self::DISQUE)->delete($ancienne);
+            Storage::disk($this->disque())->delete($ancienne);
         }
 
         return redirect()
@@ -119,7 +115,7 @@ class RendezVousController extends Controller
         $rendezVous->delete();
 
         if ($photo) {
-            Storage::disk(self::DISQUE)->delete($photo);
+            Storage::disk($this->disque())->delete($photo);
         }
 
         // Le gérant revient à l'agenda; le client, à son compte.
@@ -137,11 +133,11 @@ class RendezVousController extends Controller
         Gate::authorize('view', $rendezVous);
 
         abort_unless(
-            $rendezVous->photo_inspiration && Storage::disk(self::DISQUE)->exists($rendezVous->photo_inspiration),
+            $rendezVous->photo_inspiration && Storage::disk($this->disque())->exists($rendezVous->photo_inspiration),
             404
         );
 
-        return Storage::disk(self::DISQUE)->response($rendezVous->photo_inspiration);
+        return Storage::disk($this->disque())->response($rendezVous->photo_inspiration);
     }
 
     /**
@@ -153,7 +149,7 @@ class RendezVousController extends Controller
         Gate::authorize('update', $rendezVous);
 
         if ($rendezVous->photo_inspiration) {
-            Storage::disk(self::DISQUE)->delete($rendezVous->photo_inspiration);
+            Storage::disk($this->disque())->delete($rendezVous->photo_inspiration);
             $rendezVous->update(['photo_inspiration' => null]);
         }
 
@@ -181,13 +177,16 @@ class RendezVousController extends Controller
         $requete = RendezVous::visibles()->with(['user', 'coiffeuse', 'service']);
 
         foreach ($mots as $mot) {
-            // On échappe % et _ pour qu'ils soient cherchés comme des caractères ordinaires.
-            $motif = '%' . addcslashes($mot, '%_\\') . '%';
+            // % et _ sont cherchés comme des caractères ordinaires (échappés avec « ! »), et la
+            // comparaison ignore la casse avec lower() : même résultat sur MySQL, PostgreSQL et SQLite.
+            $motif = '%' . mb_strtolower(str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $mot)) . '%';
+            $contient = fn (Builder $q, string $colonne) => $q->whereRaw("lower({$colonne}) like ? escape '!'", [$motif]);
+            $ouContient = fn (Builder $q, string $colonne) => $q->orWhereRaw("lower({$colonne}) like ? escape '!'", [$motif]);
 
-            $requete->where(function (Builder $q) use ($motif) {
-                $q->whereHas('user', fn (Builder $u) => $u->where('nom', 'like', $motif)->orWhere('prenom', 'like', $motif))
-                    ->orWhereHas('coiffeuse', fn (Builder $c) => $c->where('nom', 'like', $motif)->orWhere('prenom', 'like', $motif))
-                    ->orWhereHas('service', fn (Builder $s) => $s->where('nom', 'like', $motif));
+            $requete->where(function (Builder $q) use ($contient, $ouContient) {
+                $q->whereHas('user', fn (Builder $u) => $ouContient($contient($u, 'nom'), 'prenom'))
+                    ->orWhereHas('coiffeuse', fn (Builder $c) => $ouContient($contient($c, 'nom'), 'prenom'))
+                    ->orWhereHas('service', fn (Builder $s) => $contient($s, 'nom'));
             });
         }
 
@@ -210,6 +209,15 @@ class RendezVousController extends Controller
     /**
      * Règle de visibilité appliquée côté serveur : un rendez-vous annulé répond 404.
      */
+    /**
+     * Disque des photos (config/filesystems.php, « photos ») : « local » (storage/app/private) en
+     * développement et dans les tests; « s3 » (Supabase Storage, persistant) en production.
+     */
+    private function disque(): string
+    {
+        return config('filesystems.photos');
+    }
+
     private function verifierVisible(RendezVous $rendezVous): void
     {
         abort_if($rendezVous->statut === RendezVous::STATUT_ANNULE, 404);

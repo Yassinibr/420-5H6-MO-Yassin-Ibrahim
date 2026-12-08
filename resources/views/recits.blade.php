@@ -46,7 +46,14 @@
         <strong>je veux</strong> filtrer la boutique de produits par type de cheveux,
         <strong>afin de</strong> trouver rapidement un produit adapté à mes besoins.
     </p>
-    <p><strong>Statut : Non commencé</strong></p>
+    <p><strong>Statut : Complété</strong> (projet final, page Vue « <a href="{{ route('boutique') }}">Boutique</a> »)</p>
+    <p>Critères d'acceptation :</p>
+    <ul>
+        <li>La boutique est publique et affiche le nom, la description, le type de cheveux, le prix et la disponibilité de chaque produit.</li>
+        <li>Un filtre permet de choisir un type de cheveux; il affiche les produits de ce type et ceux qui conviennent à tous.</li>
+        <li>Le filtre choisi reste après une actualisation de la page.</li>
+        <li>La page indique clairement le chargement, l'absence de produit et une erreur de chargement.</li>
+    </ul>
 
     <h2>US-03 – Mettre à jour le stock</h2>
     <p>
@@ -54,5 +61,11 @@
         <strong>je veux</strong> mettre à jour la quantité en stock d'un produit capillaire,
         <strong>afin de</strong> éviter de vendre des articles qui sont en rupture de stock.
     </p>
-    <p><strong>Statut : Non commencé</strong></p>
+    <p><strong>Statut : Complété</strong> (projet final)</p>
+    <p>Critères d'acceptation :</p>
+    <ul>
+        <li>Seul le gérant peut ouvrir la gestion du stock et enregistrer une quantité; un client reçoit 403.</li>
+        <li>La quantité doit être un entier de 0 à 9999; une valeur invalide est refusée et le stock reste inchangé.</li>
+        <li>Un produit dont le stock est à 0 s'affiche « Rupture de stock » dans la boutique.</li>
+    </ul>
 @endsection

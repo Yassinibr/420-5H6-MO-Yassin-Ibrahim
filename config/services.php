@@ -42,4 +42,12 @@ return [
         'secret_key' => env('RECAPTCHA_SECRET_KEY'),
     ],
 
+    // Compte gérant créé au déploiement par ProductionSeeder (secrets définis chez l'hébergeur).
+    'gerant' => [
+        'email' => env('GERANT_EMAIL'),
+        'password' => env('GERANT_PASSWORD'),
+        'prenom' => env('GERANT_PRENOM', 'Gérant'),
+        'nom' => env('GERANT_NOM', 'Biovie'),
+    ],
+
 ];

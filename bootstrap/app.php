@@ -26,6 +26,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // « guest » renvoie une personne déjà connectée vers Mon compte.
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('compte'));
+
+        // Chez Render, le HTTPS est terminé par le proxy de l'hébergeur : on fait confiance à ses
+        // en-têtes X-Forwarded-* pour savoir que la requête d'origine est en HTTPS
+        // (adresses générées en https://, cookie de session sécurisé accepté).
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Sous /api, les erreurs (401, 403, 404, 422, 429...) sont toujours en JSON,

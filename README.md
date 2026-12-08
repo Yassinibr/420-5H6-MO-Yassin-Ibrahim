@@ -1,24 +1,37 @@
 # Biovie Coiffure & Soins
 
-## Version du projet
+Application web d'un salon de coiffure :
+* réservation de rendez-vous avec photo d'inspiration;
+* boutique de produits capillaires filtrable par type de cheveux (page Vue);
+* gestion du stock par le gérant;
+* API JSON protégée par jeton pour l'application mobile.
 
-Version : Chapitre 11 – API HTTP/JSON
+## Remise du projet final
 
-Branche de développement : `chapitre-11-api`
+| Élément | Valeur |
+|---|---|
+| Dépôt Git | https://github.com/Yassinibr/420-5H6-MO-Yassin-Ibrahim |
+| Application publiée (HTTPS) | **À COMPLÉTER après le déploiement sur Render** |
+| Branche de travail | `projet-final` |
+| Version remise | étiquette `projet-final` |
+| Collection Postman | `testpostman/` |
+| Tests et CI | `tests/Feature/`, `.github/workflows/ci.yml` |
 
-L'application PHP du chapitre 4 reste accessible avec l'étiquette `projet-chapitre-04`. Ce dépôt contient maintenant seulement la solution Laravel.
+L'application PHP du chapitre 4 reste accessible avec l'étiquette `projet-chapitre-04`. Chaque chapitre a son étiquette `projet-chapitre-XX`.
 
 ## Environnement
 
-| Élément | Version / valeur |
-|---|---|
-| Laravel | 12 |
-| PHP | 8.2 (image `php:8.2-apache`) |
-| MySQL | 8.4 (image `mysql:8.4`) |
-| Application | http://localhost:8080 |
-| MySQL depuis le poste (Workbench) | `127.0.0.1`, port `3307` |
+| Élément | Développement (Docker) | Production (Render) |
+|---|---|---|
+| Laravel | 12 | 12 |
+| PHP | 8.2 (image `php:8.2-apache`) | même image |
+| Base de données | MySQL 8.4 (`mysql:8.4`) | PostgreSQL (Supabase) |
+| Photos | `storage/app/private` | Supabase Storage (S3, privé) |
+| Frontend | Vue 3 + Vite 7, compilé avec Node 22 | compilé dans l'image |
+| Adresse | http://localhost:8080 | HTTPS fourni par Render |
+| MySQL depuis le poste (Workbench) | `127.0.0.1`, port `3307` | — |
 
-Apache sert uniquement le dossier `public/` de Laravel (`docker/apache-vhost.conf`). Les données MySQL sont conservées dans le volume Docker `laravel_mysql_data`.
+Apache sert uniquement le dossier `public/` de Laravel (`docker/apache-vhost.conf`). Les données MySQL locales sont conservées dans le volume Docker `laravel_mysql_data`.
 
 ## Reconstruire le projet sur un autre poste
 
@@ -33,12 +46,23 @@ docker compose up --build -d
 docker compose exec app composer install
 docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate:fresh --seed
+docker compose run --rm node npm ci
+docker compose run --rm node npm run build
 ```
 
 * `Copy-Item` crée le fichier local `.env` à partir du modèle. Ne le refaites pas sur un `.env` déjà configuré.
 * `composer install` crée `vendor/` dans le dossier du projet, qui est monté dans le conteneur.
 * `key:generate` écrit la clé `APP_KEY` dans `.env`.
-* `migrate:fresh --seed` supprime toutes les tables, les recrée avec les migrations, puis ajoute les données de démonstration. Utilisez-la seulement sur la base locale jetable.
+* `migrate:fresh --seed` supprime toutes les tables, les recrée avec les migrations, puis ajoute le catalogue et les données de démonstration. Utilisez-la seulement sur la base locale jetable.
+* `npm ci` puis `npm run build` compilent la page Vue dans `public/build`. Ils passent par le service `node` de `compose.yaml` (Node 22), sans installer Node sur le poste. Ce service ne démarre pas avec `docker compose up`.
+
+### Compiler le frontend
+
+```powershell
+docker compose run --rm node npm run build
+```
+
+Après une modification d'un fichier de `resources/js/`, relancez cette commande, puis actualisez la page. En production et dans le CI, le frontend est compilé automatiquement par l'étape Node du `Dockerfile`.
 
 ### Configurer reCAPTCHA (inscription)
 
@@ -160,14 +184,14 @@ Le propriétaire d'un rendez-vous créé est **toujours le compte du jeton**. Un
 
 ### Postman
 
-Le dossier `postman/` contient :
+Le dossier `testpostman/` contient :
 
 * `Biovie-API.postman_collection.json` : 12 requêtes avec leurs vérifications. La connexion, les cinq requêtes CRUD (lister, détail, créer, modifier avec `PUT`, supprimer) et l'écriture **sans jeton** (401) sont obligatoires. Les autres essais montrent les autres refus : détail absent (404), création invalide (422), modification d'un rendez-vous d'un autre client (403), déconnexion (204) et écriture avec le jeton révoqué (401).
 * `Biovie-local.postman_environment.json` : l'environnement « Biovie local » (`host` = `http://localhost:8080`).
 
 Utilisation :
 
-1. Dans Postman, faites **Import** des deux fichiers, puis choisissez l'environnement **Biovie local**.
+1. Dans Postman, faites **Import** des fichiers de `testpostman/`, puis choisissez l'environnement **Biovie local** (ou **Biovie production**, après y avoir mis l'adresse HTTPS de Render).
 2. Dans l'environnement, entrez le mot de passe du compte de démonstration dans `mot_de_passe` (valeur actuelle seulement). Le fichier n'en contient aucun.
 3. Lancez les requêtes dans l'ordre, ou toute la collection avec le **Collection Runner**. La requête de connexion enregistre le jeton dans `{{jeton_postman}}`; les écritures l'utilisent avec **Bearer Token**. La dernière requête vide la variable.
 
@@ -206,7 +230,7 @@ docker compose exec app php artisan test tests/Feature/AutorisationTest.php
 docker compose exec app php artisan test --filter=un_autre_client_recoit_403
 ```
 
-Sous Windows, le dossier monté rend le premier test lent (environ 20 secondes, le temps de créer les tables). Dans le CI, les 84 tests prennent quelques secondes.
+Sous Windows, le dossier monté rend le premier test lent (environ 20 secondes, le temps de créer les tables). Dans le CI, les 95 tests prennent quelques secondes.
 
 ### Base de données de test isolée
 
@@ -289,8 +313,92 @@ Le CI n'utilise aucun secret : la base de test est SQLite en mémoire, et reCAPT
 | DELETE | `/rendez-vous/{id}/photo` | Bouton poubelle : supprime seulement la photo | propriétaire seulement |
 | GET | `/rendez-vous` | Agenda du salon : tous les rendez-vous, paginés | gérant (`role:gerant`) |
 | GET | `/rendez-vous/recherche?q=terme` | Recherche JSON (8 résultats au maximum) | gérant (`role:gerant`) |
+| GET | `/boutique?type=secs&page=1` | Boutique (page Vue) : produits filtrés par type de cheveux | public |
+| GET | `/api/produits?type=secs&page=1` | API JSON des produits (lue par la page Vue) | public, 60 requêtes/minute |
+| GET | `/gestion/stock` | Liste des produits et de leur stock | gérant (`role:gerant`) |
+| PUT | `/gestion/stock/{produit}` | Met à jour la quantité en stock | gérant (`role:gerant`) |
 
 Aucune écriture n'utilise `GET` : les formulaires envoient `POST`, avec `@method('PUT')` ou `@method('DELETE')` et le jeton `@csrf`.
+
+## Projet final : boutique Vue (US-02) et gestion du stock (US-03)
+
+### Page Boutique en Vue (chapitre 12)
+
+* **Fonctionnement** : `resources/views/boutique.blade.php` fournit le point de montage `#boutique`, l'adresse de l'API et les textes traduits. `resources/js/components/Boutique.vue` lit `GET /api/produits` avec axios.
+* **États gérés** : chargement (indicateur animé), liste de produits, aucun produit pour ce type, erreur (message et bouton « Réessayer »), et pagination (Précédent / Suivant).
+* **Actualisation** : le filtre et la page sont dans l'adresse (`/boutique?type=secs&page=2`). La page s'affiche donc pareil après une actualisation, et les boutons Précédent / Suivant du navigateur fonctionnent.
+* **Affichage sûr** : tout le contenu reçu passe par `{{ }}`, que Vue échappe. Aucun `v-html`.
+* **Aucun secret dans le navigateur** : la page lit seulement une API publique, et la quantité exacte en stock n'est jamais envoyée (seulement `en_stock`).
+
+### US-02 – Filtrer les produits
+
+* **Données** : la migration `add_type_cheveux_to_produits_table` ajoute `type_cheveux` (`secs`, `gras`, `normaux`, `boucles`, `colores`; `NULL` = convient à tous).
+* **Filtre** : il garde le type choisi et les produits pour tous les types. Un type inconnu donne 422.
+* **Ordre** : les produits disponibles sont affichés d'abord, et un produit à 0 porte « Rupture de stock ».
+
+### US-03 – Mettre à jour le stock
+
+* **Accès** : `/gestion/stock` est réservée au gérant (`auth` + `role:gerant`). Un client reçoit 403.
+* **Validation** : entier de 0 à 9999. Chaque produit a son propre sac d'erreurs, donc le message s'affiche sous la bonne ligne.
+* **Protection** : `stock` n'est pas dans le `$fillable` de `Produit`. Seul `GestionStockController` peut le modifier.
+* **Effet** : un stock mis à 0 s'affiche aussitôt « Rupture de stock » dans la boutique.
+
+## Déploiement (chapitre 13)
+
+### Architecture
+
+| Rôle | Service |
+|---|---|
+| Application (HTTPS) | **Render**, service web Docker décrit par `render.yaml` |
+| Base de données persistante | **Supabase PostgreSQL** (pooler de session, IPv4) |
+| Photos persistantes | **Supabase Storage**, compartiment **privé** `photos`, par l'API compatible S3 |
+
+Le disque de Render est éphémère : il est effacé à chaque redéploiement. Les photos sont donc stockées dans Supabase Storage (`PHOTOS_DISK=s3`) et restent accessibles après un redémarrage ou un redéploiement. Elles passent toujours par la route autorisée `/rendez-vous/{id}/photo`.
+
+### Déploiement continu
+
+* `render.yaml` fixe `autoDeployTrigger: checksPass`. Render déploie un commit de `main` **seulement après la réussite du CI** GitHub (tests et compilation).
+* L'image est construite à partir du `Dockerfile`. Son étape Node compile Vue, puis l'image PHP inclut `public/build`.
+* Au démarrage, `docker/demarrer.sh` :
+  1. écoute sur le port `$PORT` de Render;
+  2. met en cache la configuration, les routes et les vues;
+  3. lance `php artisan migrate --force` (sans effacer de données);
+  4. lance `ProductionSeeder` (catalogue et compte gérant, idempotent).
+
+### Sécurité de la production
+
+* `APP_DEBUG=false` : les pages d'erreur ne montrent ni trace, ni requête SQL, ni chemin interne. Les erreurs de l'API sont des messages JSON courts.
+* Le cookie de session est sécurisé : `SESSION_SECURE_COOKIE=true` (HTTPS seulement), `httponly`, `SameSite=Lax`, et `SESSION_ENCRYPT=true`.
+* `trustProxies` (dans `bootstrap/app.php`) : Laravel sait que la requête d'origine est en HTTPS derrière le proxy de Render.
+* Les journaux vont sur `stderr` (console de Render), au niveau `warning`.
+* **Tous les secrets** (clé `APP_KEY`, URL de la base, clés Supabase et reCAPTCHA, mot de passe du gérant) sont saisis **seulement dans Render**. Ils n'apparaissent ni dans Git, ni dans l'image, ni dans le HTML.
+
+### Variables configurées chez Render
+
+| Variable | Valeur |
+|---|---|
+| `APP_KEY` | secret : `docker compose exec app php artisan key:generate --show` |
+| `APP_URL` | adresse HTTPS donnée par Render |
+| `APP_ENV`, `APP_DEBUG` | `production`, `false` (dans `render.yaml`) |
+| `DB_CONNECTION`, `DB_URL` | `pgsql`, et l'URL secrète du *session pooler* Supabase avec `?sslmode=require` |
+| `PHOTOS_DISK`, `AWS_BUCKET` | `s3`, `photos` |
+| `AWS_ENDPOINT`, `AWS_DEFAULT_REGION` | `https://<projet>.storage.supabase.co/storage/v1/s3`, région du projet |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | secret : clés S3 créées dans Supabase |
+| `RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY` | secret : clés reCAPTCHA v2 pour le domaine `onrender.com` |
+| `GERANT_EMAIL`, `GERANT_PASSWORD` | secret : compte gérant créé au premier déploiement |
+| `SESSION_SECURE_COOKIE`, `SESSION_ENCRYPT`, `LOG_CHANNEL` | `true`, `true`, `stderr` (dans `render.yaml`) |
+
+### Vérification avant le déploiement
+
+L'image finale a été lancée en local en mode production :
+* avec `APP_DEBUG=false`, PostgreSQL 16 et un émulateur S3 (adobe/s3mock);
+* pages publiques et page Vue (script compilé servi);
+* connexion du gérant créé par `ProductionSeeder`, stock, agenda, réservation;
+* recherche insensible à la casse sur PostgreSQL;
+* API avec jeton;
+* page 404 sans détail interne;
+* photo enregistrée dans S3, **toujours accessible après le redémarrage du conteneur**, remplacée puis supprimée;
+* stock modifié conservé au redéploiement.
 
 ## Chapitre 9 : authentification et autorisation
 
@@ -415,7 +523,14 @@ Critères ajoutés au chapitre 9 :
 **je veux** filtrer la boutique de produits par type de cheveux,
 **afin de** trouver rapidement un produit adapté à mes besoins.
 
-**Statut : Non commencé**
+**Statut : Complété** (projet final, page Vue)
+
+Critères d'acceptation :
+
+* La boutique est publique et affiche le nom, la description, le type de cheveux, le prix et la disponibilité de chaque produit.
+* Un filtre permet de choisir un type de cheveux; il affiche les produits de ce type et ceux qui conviennent à tous.
+* Le filtre choisi reste après une actualisation de la page.
+* La page indique clairement le chargement, l'absence de produit et une erreur de chargement.
 
 ### US-03 – Mettre à jour le stock
 
@@ -423,8 +538,20 @@ Critères ajoutés au chapitre 9 :
 **je veux** mettre à jour la quantité en stock d'un produit capillaire,
 **afin de** éviter de vendre des articles qui sont en rupture de stock.
 
-**Statut : Non commencé**
+**Statut : Complété** (projet final)
+
+Critères d'acceptation :
+
+* Seul le gérant peut ouvrir la gestion du stock et enregistrer une quantité; un client reçoit 403.
+* La quantité doit être un entier de 0 à 9999; une valeur invalide est refusée et le stock reste inchangé.
+* Un produit dont le stock est à 0 s'affiche « Rupture de stock » dans la boutique.
 
 ## État de la remise
 
-Le récit US-01 est reconstruit dans Laravel avec Eloquent et Blade, et la ressource rendez-vous offre toutes les opérations CRUD. Au chapitre 8, elle a reçu une photo d'inspiration, une recherche JSON asynchrone, une interface en français et en anglais, et une feuille de style adaptée aux petits écrans. Au chapitre 9, l'application a reçu l'inscription avec reCAPTCHA, la connexion avec une limite de tentatives, un accueil public, Mon compte, une section réservée au gérant et une policy qui réserve la modification au propriétaire. US-02 et US-03 ne sont pas encore réalisés.
+Les trois récits sont complétés :
+
+* **US-01** : rendez-vous avec CRUD complet, photo d'inspiration, recherche, policy du propriétaire et API JSON.
+* **US-02** : boutique Vue filtrable par type de cheveux.
+* **US-03** : gestion du stock réservée au gérant.
+
+L'application est aussi offerte en français et en anglais, avec l'inscription protégée par reCAPTCHA et la connexion limitée en tentatives. Le CI compile le frontend et exécute les tests. Le déploiement continu sur Render a lieu après la réussite du CI.

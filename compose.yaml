@@ -20,5 +20,14 @@ services:
     volumes:
       - laravel_mysql_data:/var/lib/mysql
 
+  # Outil pour compiler le frontend (Vue + Vite) avec Node 22, sans installer Node sur le poste.
+  # Il ne démarre pas avec « up » : docker compose run --rm node npm run build
+  node:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+    profiles: ['outils']
+
 volumes:
   laravel_mysql_data:

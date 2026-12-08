@@ -16,6 +16,15 @@ return [
     'default' => env('FILESYSTEM_DISK', 'local'),
 
     /*
+    | Disque des photos d'inspiration des rendez-vous.
+    | « local » : storage/app/private (développement et tests).
+    | « s3 » : Supabase Storage (production), qui reste disponible après un redémarrage ou un
+    | redéploiement, contrairement au disque éphémère de Render. Le compartiment est PRIVÉ :
+    | les photos passent toujours par la route autorisée /rendez-vous/{id}/photo.
+    */
+    'photos' => env('PHOTOS_DISK', 'local'),
+
+    /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
@@ -56,8 +65,9 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
-            'report' => false,
+            // Une erreur de Supabase Storage lève une exception (journalisée) au lieu d'échouer en silence.
+            'throw' => true,
+            'report' => true,
         ],
 
     ],

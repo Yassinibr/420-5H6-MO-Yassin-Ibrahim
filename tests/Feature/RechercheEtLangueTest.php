@@ -91,6 +91,21 @@ class RechercheEtLangueTest extends TestCase
             ->assertJsonCount(0, 'resultats');
     }
 
+    public function test_un_pourcentage_est_cherche_litteralement_et_la_casse_est_ignoree(): void
+    {
+        $this->rendezVousAvecJulie(2, 'Coloration');
+        $teinture = Service::factory()->create(['nom' => 'Teinture 100%']);
+        RendezVous::factory()->create(['service_id' => $teinture->id]);
+
+        $this->actingAs($this->gerant())
+            ->getJson('/rendez-vous/recherche?q=' . urlencode('0%'))
+            ->assertOk()
+            ->assertJsonCount(1, 'resultats')
+            ->assertJsonPath('resultats.0.service', 'Teinture 100%');
+
+        $this->getJson('/rendez-vous/recherche?q=JULIE')->assertJsonCount(2, 'resultats');
+    }
+
     public function test_un_client_ne_peut_pas_utiliser_la_recherche(): void
     {
         $this->actingAs($this->client())->getJson('/rendez-vous/recherche?q=julie')->assertForbidden();

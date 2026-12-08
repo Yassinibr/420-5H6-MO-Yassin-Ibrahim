@@ -30,6 +30,9 @@
         <env name="RECAPTCHA_SITE_KEY" value="cle-site-de-test" force="true"/>
         <env name="RECAPTCHA_SECRET_KEY" value="cle-secrete-de-test" force="true"/>
         <env name="APP_LOCALE" value="fr" force="true"/>
+        <!-- Photos sur le disque local, remplacé par Storage::fake() : jamais Supabase pendant les tests. -->
+        <env name="PHOTOS_DISK" value="local" force="true"/>
+        <env name="FILESYSTEM_DISK" value="local" force="true"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

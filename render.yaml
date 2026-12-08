@@ -1,0 +1,78 @@
+# Blueprint Render : décrit le service web à créer à partir de ce dépôt.
+# Les valeurs marquées « sync: false » sont des SECRETS : Render les demande à la création
+# et elles ne sont jamais écrites dans Git.
+services:
+  - type: web
+    name: biovie
+    runtime: docker
+    plan: free
+    region: ohio
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    # Déploiement continu : Render déploie un commit de main seulement après la réussite du CI GitHub.
+    autoDeployTrigger: checksPass
+    envVars:
+      # ---------- Application ----------
+      - key: DEPLOIEMENT_PRODUCTION
+        value: "1"
+      - key: APP_NAME
+        value: Biovie
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_LOCALE
+        value: fr
+      - key: APP_FALLBACK_LOCALE
+        value: en
+      - key: APP_KEY
+        sync: false          # php artisan key:generate --show
+      - key: APP_URL
+        sync: false          # https://biovie-xxxx.onrender.com
+      # ---------- Journaux : vers la console de Render, sans détail de débogage ----------
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      # ---------- Session sécurisée ----------
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: SESSION_ENCRYPT
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync
+      # ---------- Base de données PostgreSQL (Supabase, pooler de session IPv4) ----------
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        sync: false          # postgresql://postgres.xxxx:MOT_DE_PASSE@aws-0-....pooler.supabase.com:5432/postgres?sslmode=require
+      # ---------- Photos : Supabase Storage (S3), compartiment privé ----------
+      - key: PHOTOS_DISK
+        value: s3
+      - key: AWS_BUCKET
+        value: photos
+      - key: AWS_DEFAULT_REGION
+        sync: false          # région du projet Supabase, ex. ca-central-1
+      - key: AWS_ENDPOINT
+        sync: false          # https://xxxx.storage.supabase.co/storage/v1/s3
+      - key: AWS_USE_PATH_STYLE_ENDPOINT
+        value: "true"
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      # ---------- reCAPTCHA v2 (clés créées pour le domaine onrender.com) ----------
+      - key: RECAPTCHA_SITE_KEY
+        sync: false
+      - key: RECAPTCHA_SECRET_KEY
+        sync: false
+      # ---------- Compte gérant créé au premier déploiement ----------
+      - key: GERANT_EMAIL
+        sync: false
+      - key: GERANT_PASSWORD
+        sync: false

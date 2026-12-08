@@ -86,7 +86,7 @@ class RendezVousController extends Controller
         $rendezVous->delete();
 
         if ($photo) {
-            Storage::disk('local')->delete($photo);
+            Storage::disk(config('filesystems.photos'))->delete($photo);
         }
 
         return response()->noContent();
