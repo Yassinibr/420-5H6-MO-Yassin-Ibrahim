@@ -11,5 +11,5 @@
         <button type="submit" class="bouton bouton--principal">{{ __('app.rdv.bouton_reserver') }}</button>
     </form>
 
-    <p><a href="{{ route('rendez-vous.index') }}">{{ __('app.rdv.retour') }}</a></p>
+    <p><a href="{{ route('compte') }}">{{ __('app.nav.compte') }}</a></p>
 @endsection

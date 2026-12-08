@@ -32,6 +32,13 @@
         <li>Une recherche par client, coiffeuse ou service affiche au plus 8 rendez-vous, avec un lien vers leur détail.</li>
         <li>L'interface est offerte en français et en anglais.</li>
     </ul>
+    <p>Critères ajoutés au chapitre 9 :</p>
+    <ul>
+        <li>Il faut être connecté pour réserver; le rendez-vous appartient au compte connecté.</li>
+        <li>Le client voit ses rendez-vous dans Mon compte, et seulement les siens.</li>
+        <li>Seul le client propriétaire peut modifier son rendez-vous; un autre compte reçoit 403.</li>
+        <li>Le gérant consulte l'agenda de tous les rendez-vous et la recherche; un client y reçoit 403.</li>
+    </ul>
 
     <h2>US-02 – Filtrer les produits</h2>
     <p>

@@ -13,7 +13,14 @@ class RendezVousRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Pas encore d'authentification dans Laravel (chapitre 9).
+        $rendezVous = $this->route('rendezVous');
+
+        // Modification : la policy est vérifiée AVANT la validation (un autre compte reçoit 403).
+        if ($rendezVous instanceof RendezVous) {
+            return $this->user()->can('update', $rendezVous);
+        }
+
+        // Création : le middleware « auth » garantit déjà qu'une personne est connectée.
         return true;
     }
 
@@ -25,7 +32,6 @@ class RendezVousRequest extends FormRequest
         return [
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'heure' => ['required', 'date_format:H:i'],
-            'user_id' => ['required', 'integer', 'exists:users,id'],
             'service_id' => ['required', 'integer', 'exists:services,id'],
             'coiffeuse_id' => [
                 'required',
@@ -65,7 +71,6 @@ class RendezVousRequest extends FormRequest
         return [
             'date' => __('app.rdv.date'),
             'heure' => __('app.rdv.heure'),
-            'user_id' => __('app.rdv.client'),
             'coiffeuse_id' => __('app.rdv.coiffeuse'),
             'service_id' => __('app.rdv.service'),
             'photo' => __('app.photo.label'),

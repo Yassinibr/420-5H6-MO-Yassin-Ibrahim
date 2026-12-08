@@ -29,18 +29,7 @@
     @error('heure') <div class="erreur">{{ $message }}</div> @enderror
 </div>
 
-<div class="champ">
-    <label for="user_id">{{ ucfirst(__('app.rdv.client')) }}</label>
-    <select id="user_id" name="user_id">
-        <option value="">{{ __('app.rdv.choisir') }}</option>
-        @foreach ($clients as $client)
-            <option value="{{ $client->id }}" @selected(old('user_id', $rendezVous->user_id) == $client->id)>
-                {{ $client->nom }}, {{ $client->prenom }}
-            </option>
-        @endforeach
-    </select>
-    @error('user_id') <div class="erreur">{{ $message }}</div> @enderror
-</div>
+{{-- Pas de choix du client : le rendez-vous appartient à la personne connectée. --}}
 
 <div class="champ">
     <label for="coiffeuse_id">{{ ucfirst(__('app.rdv.coiffeuse')) }}</label>

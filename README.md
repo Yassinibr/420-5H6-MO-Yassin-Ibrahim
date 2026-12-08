@@ -2,9 +2,9 @@
 
 ## Version du projet
 
-Version : Chapitre 8 – Fichiers, recherche et langues
+Version : Chapitre 9 – Authentification et autorisation
 
-Branche de développement : `chapitre-08-fichiers-langues`
+Branche de développement : `chapitre-09-authentification`
 
 L'application PHP du chapitre 4 reste accessible avec l'étiquette `projet-chapitre-04`. Ce dépôt contient maintenant seulement la solution Laravel.
 
@@ -39,6 +39,30 @@ docker compose exec app php artisan migrate:fresh --seed
 * `composer install` crée `vendor/` dans le dossier du projet, qui est monté dans le conteneur.
 * `key:generate` écrit la clé `APP_KEY` dans `.env`.
 * `migrate:fresh --seed` supprime toutes les tables, les recrée avec les migrations, puis ajoute les données de démonstration. Utilisez-la seulement sur la base locale jetable.
+
+### Configurer reCAPTCHA (inscription)
+
+L'inscription exige reCAPTCHA v2 (case « Je ne suis pas un robot »). `.env.example` contient seulement les noms des clés, sans valeur :
+
+```
+RECAPTCHA_SITE_KEY=
+RECAPTCHA_SECRET_KEY=
+```
+
+1. Sur https://www.google.com/recaptcha/admin, créez un site de type **reCAPTCHA v2 – case à cocher**, avec le domaine `localhost`.
+2. Copiez la clé du site et la clé secrète dans votre `.env` local. Ce fichier n'est jamais versionné, et la clé secrète n'apparaît jamais dans le HTML.
+
+Pour essayer rapidement, Google publie des [clés de test](https://developers.google.com/recaptcha/docs/faq#id-like-to-run-automated-tests-with-recaptcha.-what-should-i-do) qui acceptent toujours la case cochée. Le widget affiche alors un avertissement rouge.
+
+### Comptes de démonstration
+
+Le seeder crée ces comptes, seulement dans la base locale jetable. Leur mot de passe est `password`, celui de la factory de Laravel.
+
+| Courriel | Rôle |
+|---|---|
+| `gerant@biovie.test` | gérant (responsable) |
+| `client1@biovie.test` | client |
+| `client2@biovie.test` | client |
 
 Si la migration affiche une erreur de connexion au premier démarrage, MySQL n'a pas fini son initialisation : attendez quelques secondes (`docker compose logs db`) et recommencez.
 
@@ -89,23 +113,62 @@ Le workflow `.github/workflows/ci.yml` construit l'image Docker de Laravel et v�
 
 ## Routes principales
 
-| Méthode | Adresse | Action |
-|---|---|---|
-| GET | `/` | Redirige vers la liste des rendez-vous |
-| GET | `/rendez-vous` | Liste paginée (10 par page) |
-| GET | `/rendez-vous/create` | Formulaire de réservation |
-| POST | `/rendez-vous` | Enregistre un rendez-vous |
-| GET | `/rendez-vous/{id}` | Détail (date, heure, client, coiffeuse, service, tarif) |
-| GET | `/rendez-vous/{id}/edit` | Formulaire de modification prérempli |
-| PUT | `/rendez-vous/{id}` | Enregistre la modification |
-| DELETE | `/rendez-vous/{id}` | Supprime le rendez-vous |
-| GET | `/rendez-vous/{id}/photo` | Affiche la photo d'inspiration (fichier privé) |
-| DELETE | `/rendez-vous/{id}/photo` | Bouton poubelle : supprime seulement la photo |
-| GET | `/rendez-vous/recherche?q=terme` | Recherche JSON (8 résultats au maximum) |
-| POST | `/langue` | Change la langue (français ou anglais) |
-| GET | `/recits` | Page des récits utilisateurs |
+| Méthode | Adresse | Action | Accès |
+|---|---|---|---|
+| GET | `/` | Accueil : services et coiffeuses | public |
+| GET | `/recits` | Page des récits utilisateurs | public |
+| POST | `/langue` | Change la langue (français ou anglais) | public |
+| GET, POST | `/connexion` | Formulaire et connexion | visiteur (`guest`) |
+| GET, POST | `/inscription` | Formulaire et création d'un compte client | visiteur (`guest`) |
+| POST | `/deconnexion` | Déconnexion | connecté (`auth`) |
+| GET | `/mon-compte` | Mes informations et mes rendez-vous | connecté |
+| GET | `/rendez-vous/create` | Formulaire de réservation | connecté |
+| POST | `/rendez-vous` | Enregistre un rendez-vous pour la personne connectée | connecté |
+| GET | `/rendez-vous/{id}` | Détail | propriétaire ou gérant (policy `view`) |
+| GET | `/rendez-vous/{id}/edit` | Formulaire de modification prérempli | propriétaire seulement (policy `update`) |
+| PUT | `/rendez-vous/{id}` | Enregistre la modification | propriétaire seulement (policy `update`) |
+| DELETE | `/rendez-vous/{id}` | Supprime le rendez-vous | propriétaire ou gérant (policy `delete`) |
+| GET | `/rendez-vous/{id}/photo` | Affiche la photo d'inspiration (fichier privé) | propriétaire ou gérant |
+| DELETE | `/rendez-vous/{id}/photo` | Bouton poubelle : supprime seulement la photo | propriétaire seulement |
+| GET | `/rendez-vous` | Agenda du salon : tous les rendez-vous, paginés | gérant (`role:gerant`) |
+| GET | `/rendez-vous/recherche?q=terme` | Recherche JSON (8 résultats au maximum) | gérant (`role:gerant`) |
 
 Aucune écriture n'utilise `GET` : les formulaires envoient `POST`, avec `@method('PUT')` ou `@method('DELETE')` et le jeton `@csrf`.
+
+## Chapitre 9 : authentification et autorisation
+
+### Pages publiques et pages privées
+
+* **Accueil public** (`AccueilController`) : liste des services (prix, durée) et des coiffeuses, visible sans connexion. Aucune donnée de client n'y est affichée.
+* **Mon compte** (`CompteController`, middleware `auth`) : les informations et les rendez-vous de la personne connectée. Les rendez-vous viennent de `$user->rendezVous()`, donc un compte ne voit jamais ceux d'un autre.
+* **Navigation adaptée** : un visiteur voit Connexion et Inscription; un client voit Réserver, Mon compte et Déconnexion; le gérant voit en plus « Agenda du salon ».
+
+### Inscription
+
+* **Validation** (`InscriptionRequest`) : prénom, nom, courriel avec sa confirmation (`confirmed`), courriel unique, mot de passe avec sa confirmation (8 caractères au minimum, avec des lettres et des chiffres).
+* **Rôle** : le formulaire n'a aucun champ de rôle, et `role` n'est pas dans le `$fillable` du modèle `User`. Même si quelqu'un ajoute `role=gerant` à la requête, le compte reçoit `client`, la valeur par défaut de la colonne.
+* **reCAPTCHA v2** : la règle `App\Rules\Recaptcha` envoie la réponse de la case à Google (`siteverify`) avec la clé secrète, côté serveur. Une réponse absente, refusée ou impossible à vérifier fait échouer la validation, et aucun compte n'est créé. La clé secrète est lue dans `config/services.php`, qui la prend dans `.env`.
+* **Après l'inscription** : la personne est connectée et arrive dans Mon compte.
+
+### Connexion et déconnexion
+
+* **Connexion** (`ConnexionController`) : `Auth::attempt()`, puis un nouvel identifiant de session (`session()->regenerate()`).
+* **Limite de tentatives** : après 5 échecs pour un même courriel et une même adresse IP, les tentatives sont refusées pendant 60 secondes (`RateLimiter`), même avec le bon mot de passe.
+* **Déconnexion** : formulaire `POST` avec CSRF. La session est invalidée et le jeton CSRF est régénéré.
+* **Pages réservées** : le middleware `guest` renvoie une personne déjà connectée vers Mon compte si elle ouvre la connexion ou l'inscription. Le middleware `auth` envoie un visiteur vers la connexion (réglages dans `bootstrap/app.php`).
+
+### Rôles et section du gérant
+
+* **Deux rôles** (colonne `role` de `users`) : `client` (ordinaire) et `gerant` (responsable du salon).
+* **Middleware `VerifierRole`** (alias `role`) : il protège l'agenda de tous les rendez-vous et la recherche avec `role:gerant`. Un client qui saisit directement `/rendez-vous` reçoit 403.
+
+### Policy du propriétaire
+
+* **Lien au propriétaire** : chaque rendez-vous appartient à un client (`user_id`). À la création, `user_id` vient de la session (`$request->user()->id`), jamais du formulaire.
+* **`RendezVousPolicy`** :
+  * `update` : seul le propriétaire peut ouvrir le formulaire de modification et enregistrer. Tout autre compte, même le gérant, reçoit 403.
+  * `view` et `delete` : le propriétaire ou le gérant.
+* **Vérifications côté serveur** : `Gate::authorize()` dans le contrôleur, et `authorize()` dans `RendezVousRequest` pour que le 403 arrive avant la validation. Les boutons sont aussi cachés avec `@can`, mais ce n'est pas ce qui protège.
 
 ## Chapitre 8 : fichiers, recherche et langues
 
@@ -182,6 +245,13 @@ Critères ajoutés au chapitre 8 :
 * Une recherche par client, coiffeuse ou service affiche au plus 8 rendez-vous, avec un lien vers leur détail.
 * L'interface est offerte en français et en anglais.
 
+Critères ajoutés au chapitre 9 :
+
+* Il faut être connecté pour réserver; le rendez-vous appartient au compte connecté.
+* Le client voit ses rendez-vous dans Mon compte, et seulement les siens.
+* Seul le client propriétaire peut modifier son rendez-vous; un autre compte reçoit 403.
+* Le gérant consulte l'agenda de tous les rendez-vous et la recherche; un client y reçoit 403.
+
 ### US-02 – Filtrer les produits
 
 **En tant que** acheteur en ligne,
@@ -200,4 +270,4 @@ Critères ajoutés au chapitre 8 :
 
 ## État de la remise
 
-Le récit US-01 est reconstruit dans Laravel avec Eloquent et Blade, et la ressource rendez-vous offre toutes les opérations CRUD. Au chapitre 8, elle a reçu une photo d'inspiration, une recherche JSON asynchrone, une interface en français et en anglais, et une feuille de style adaptée aux petits écrans. US-02 et US-03 ne sont pas encore réalisés.
+Le récit US-01 est reconstruit dans Laravel avec Eloquent et Blade, et la ressource rendez-vous offre toutes les opérations CRUD. Au chapitre 8, elle a reçu une photo d'inspiration, une recherche JSON asynchrone, une interface en français et en anglais, et une feuille de style adaptée aux petits écrans. Au chapitre 9, l'application a reçu l'inscription avec reCAPTCHA, la connexion avec une limite de tentatives, un accueil public, Mon compte, une section réservée au gérant et une policy qui réserve la modification au propriétaire. US-02 et US-03 ne sont pas encore réalisés.

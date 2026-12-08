@@ -28,16 +28,25 @@
     </div>
 
     <div class="actions">
-        <a class="bouton" href="{{ route('rendez-vous.edit', $rendezVous) }}">{{ __('app.rdv.modifier') }}</a>
+        {{-- Boutons affichés selon la policy. Le serveur vérifie de nouveau (Gate::authorize). --}}
+        @can('update', $rendezVous)
+            <a class="bouton" href="{{ route('rendez-vous.edit', $rendezVous) }}">{{ __('app.rdv.modifier') }}</a>
+        @endcan
 
-        {{-- Une suppression est une écriture : elle passe par un formulaire DELETE, jamais par GET. --}}
-        <form method="POST" action="{{ route('rendez-vous.destroy', $rendezVous) }}"
-              onsubmit="return confirm(@js(__('app.rdv.confirmer_suppression')));">
-            @csrf
-            @method('DELETE')
-            <button type="submit" class="bouton bouton--danger">{{ __('app.rdv.supprimer') }}</button>
-        </form>
+        @can('delete', $rendezVous)
+            {{-- Une suppression est une écriture : elle passe par un formulaire DELETE, jamais par GET. --}}
+            <form method="POST" action="{{ route('rendez-vous.destroy', $rendezVous) }}"
+                  onsubmit="return confirm(@js(__('app.rdv.confirmer_suppression')));">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="bouton bouton--danger">{{ __('app.rdv.supprimer') }}</button>
+            </form>
+        @endcan
 
-        <a href="{{ route('rendez-vous.index') }}">{{ __('app.rdv.retour') }}</a>
+        @if (auth()->user()->estGerant())
+            <a href="{{ route('rendez-vous.index') }}">{{ __('app.nav.agenda') }}</a>
+        @else
+            <a href="{{ route('compte') }}">{{ __('app.nav.compte') }}</a>
+        @endif
     </div>
 @endsection

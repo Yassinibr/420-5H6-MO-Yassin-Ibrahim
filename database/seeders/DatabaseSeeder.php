@@ -19,7 +19,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $clients = User::factory(8)->create();
+        // Comptes de démonstration pour la base locale jetable (mot de passe de la factory : « password »).
+        User::factory()->gerant()->create([
+            'prenom' => 'Gabrielle',
+            'nom' => 'Gérante',
+            'email' => 'gerant@biovie.test',
+        ]);
+
+        $clients = collect([
+            User::factory()->create(['prenom' => 'Sophie', 'nom' => 'Tremblay', 'email' => 'client1@biovie.test']),
+            User::factory()->create(['prenom' => 'Marc', 'nom' => 'Gagnon', 'email' => 'client2@biovie.test']),
+        ])->concat(User::factory(6)->create());
 
         $coiffeuses = collect([
             ['prenom' => 'Julie', 'nom' => 'Côté', 'specialite' => 'Coloration'],

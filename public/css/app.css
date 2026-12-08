@@ -183,3 +183,25 @@ input[type="file"] { padding: 6px; background: var(--fond-doux); }
 
     .photo-actuelle img { width: 120px; height: 120px; }
 }
+
+/* ---------- Chapitre 9 : navigation connectée et accueil ---------- */
+.menu { align-items: center; }
+.menu__deconnexion { margin: 0; }
+.bouton-lien {
+    padding: 0; border: none; background: none;
+    color: var(--couleur-principale); text-decoration: underline; font: inherit; cursor: pointer;
+}
+.bouton-lien:hover { color: var(--couleur-principale-fonce); }
+
+.cartes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    list-style: none;
+    padding: 0;
+}
+.carte { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 12px 14px; background: var(--fond-doux); }
+.carte h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.carte p { margin: 4px 0; }
+.carte__details { color: var(--texte-doux); }
+.g-recaptcha { max-width: 100%; overflow-x: auto; }
