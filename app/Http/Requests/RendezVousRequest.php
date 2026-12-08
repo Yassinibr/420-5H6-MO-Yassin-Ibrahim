@@ -38,8 +38,9 @@ class RendezVousRequest extends FormRequest
                 'integer',
                 'exists:coiffeuses,id',
                 // US-01 : la coiffeuse ne doit pas déjà avoir un rendez-vous à cette date et cette heure.
+                // whereDate compare seulement la date (MySQL et SQLite de test).
                 Rule::unique('rendez_vous')
-                    ->where('date', $this->input('date'))
+                    ->where(fn ($requete) => $requete->whereDate('date', (string) $this->input('date')))
                     ->where('heure', $this->input('heure'))
                     ->ignore($rendezVous instanceof RendezVous ? $rendezVous->id : null),
             ],
