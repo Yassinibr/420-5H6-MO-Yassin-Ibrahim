@@ -14,12 +14,15 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Données de démonstration du récit US-01 (rendez-vous).
-     * Reconstruire la base locale : php artisan migrate:fresh --seed
+     * Données de démonstration de la base LOCALE jetable : php artisan migrate:fresh --seed
+     * (en production, seul CatalogueSeeder est exécuté, sans comptes de démonstration).
      */
     public function run(): void
     {
-        // Comptes de démonstration pour la base locale jetable (mot de passe de la factory : « password »).
+        // Coiffeuses, services et produits (US-02 / US-03).
+        $this->call(CatalogueSeeder::class);
+
+        // Comptes de démonstration (mot de passe de la factory : « password »).
         User::factory()->gerant()->create([
             'prenom' => 'Gabrielle',
             'nom' => 'Gérante',
@@ -31,18 +34,9 @@ class DatabaseSeeder extends Seeder
             User::factory()->create(['prenom' => 'Marc', 'nom' => 'Gagnon', 'email' => 'client2@biovie.test']),
         ])->concat(User::factory(6)->create());
 
-        $coiffeuses = collect([
-            ['prenom' => 'Julie', 'nom' => 'Côté', 'specialite' => 'Coloration'],
-            ['prenom' => 'Nadia', 'nom' => 'Bouchard', 'specialite' => 'Coupe et coiffure'],
-            ['prenom' => 'Chloé', 'nom' => 'Lefebvre', 'specialite' => 'Soins capillaires'],
-        ])->map(fn ($donnees) => Coiffeuse::factory()->create($donnees));
-
-        $services = collect([
-            ['nom' => 'Coupe femme', 'description' => 'Coupe, lavage et mise en plis', 'prix' => 55, 'duree' => 60],
-            ['nom' => 'Coupe homme', 'description' => 'Coupe et lavage', 'prix' => 35, 'duree' => 30],
-            ['nom' => 'Coloration', 'description' => 'Coloration complète', 'prix' => 90, 'duree' => 120],
-            ['nom' => 'Soin hydratant', 'description' => 'Soin profond pour cheveux secs', 'prix' => 40, 'duree' => 45],
-        ])->map(fn ($donnees) => Service::factory()->create($donnees));
+        // Les 3 premières coiffeuses reçoivent des rendez-vous. La 4e (Léa) n'en a aucun : cas limite.
+        $coiffeuses = Coiffeuse::orderBy('id')->take(3)->get();
+        $services = Service::orderBy('id')->get();
 
         // 25 rendez-vous confirmés (plus d'une page de liste). Chaque créneau
         // (coiffeuse, date, heure) est différent, comme l'exige la contrainte unique.
@@ -57,7 +51,7 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // Cas limite 1 : un rendez-vous annulé. Il existe dans la base, mais la règle
+        // Cas limite : un rendez-vous annulé. Il existe dans la base, mais la règle
         // de visibilité le cache de la liste et son détail répond 404.
         RendezVous::factory()->annule()->create([
             'date' => now()->addDays(2)->toDateString(),
@@ -65,13 +59,6 @@ class DatabaseSeeder extends Seeder
             'user_id' => $clients[0]->id,
             'coiffeuse_id' => $coiffeuses[0]->id,
             'service_id' => $services[2]->id,
-        ]);
-
-        // Cas limite 2 : une coiffeuse sans aucun rendez-vous (offerte dans le formulaire).
-        Coiffeuse::factory()->create([
-            'prenom' => 'Léa',
-            'nom' => 'Gagnon',
-            'specialite' => 'Mèches',
         ]);
     }
 }

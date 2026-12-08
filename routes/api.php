@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ProduitController;
 use App\Http\Controllers\Api\RendezVousController;
 use App\Http\Controllers\Api\SessionTokenController;
 use Illuminate\Support\Facades\Route;
@@ -10,6 +11,11 @@ use Illuminate\Support\Facades\Route;
 Route::post('login', [SessionTokenController::class, 'store'])
     ->middleware('throttle:6,1')
     ->name('api.login');
+
+// US-02 : boutique publique (lecture seule, sans jeton), limitée à 60 requêtes par minute.
+Route::get('produits', [ProduitController::class, 'index'])
+    ->middleware('throttle:60,1')
+    ->name('api.produits.index');
 
 // Tout le reste exige un jeton Bearer valide (401 sinon) et est limité à 60 requêtes par minute.
 Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
