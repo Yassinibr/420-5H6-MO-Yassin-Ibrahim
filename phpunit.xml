@@ -18,14 +18,23 @@
         </include>
     </source>
     <php>
+        <!-- Base de test isolée : SQLite en mémoire, recréée à chaque test.
+             force="true" impose ces valeurs même si DB_CONNECTION existe déjà dans l'environnement :
+             les tests ne doivent JAMAIS toucher la base MySQL de développement. -->
+        <env name="DB_CONNECTION" value="sqlite" force="true"/>
+        <env name="DB_DATABASE" value=":memory:" force="true"/>
+        <env name="DB_URL" value="" force="true"/>
+        <!-- Clé réservée aux tests (aucune valeur secrète) : le CI n'a pas de fichier .env. -->
+        <env name="APP_KEY" value="base64:dGVzdHMtYmlvdmllLWNsZS1kZS10ZXN0LTMyb2N0ZXQ=" force="true"/>
+        <!-- reCAPTCHA est simulé avec Http::fake() : ces clés ne servent qu'à remplir la configuration. -->
+        <env name="RECAPTCHA_SITE_KEY" value="cle-site-de-test" force="true"/>
+        <env name="RECAPTCHA_SECRET_KEY" value="cle-secrete-de-test" force="true"/>
+        <env name="APP_LOCALE" value="fr" force="true"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
-        <env name="DB_CONNECTION" value="sqlite"/>
-        <env name="DB_DATABASE" value=":memory:"/>
-        <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
