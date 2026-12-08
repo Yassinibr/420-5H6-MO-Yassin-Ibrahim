@@ -13,6 +13,7 @@
         {{-- Navigation adaptée : visiteur, client ou gérant. --}}
         <nav class="menu" aria-label="Navigation principale">
             <a href="{{ route('accueil') }}">{{ __('app.nav.accueil') }}</a>
+            <a href="{{ route('boutique') }}">{{ __('app.nav.boutique') }}</a>
 
             @auth
                 <a href="{{ route('rendez-vous.create') }}">{{ __('app.nav.reserver') }}</a>
@@ -20,6 +21,7 @@
 
                 @if (auth()->user()->estGerant())
                     <a href="{{ route('rendez-vous.index') }}">{{ __('app.nav.agenda') }}</a>
+                    <a href="{{ route('gestion.stock') }}">{{ __('app.nav.stock') }}</a>
                 @endif
             @endauth
 

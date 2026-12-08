@@ -205,3 +205,29 @@ input[type="file"] { padding: 6px; background: var(--fond-doux); }
 .carte p { margin: 4px 0; }
 .carte__details { color: var(--texte-doux); }
 .g-recaptcha { max-width: 100%; overflow-x: auto; }
+
+/* ---------- Projet final : boutique (Vue) et gestion du stock ---------- */
+.filtres { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.filtre { padding: 6px 14px; border-radius: 999px; }
+.filtre[aria-pressed="true"] { background: var(--couleur-principale); border-color: var(--couleur-principale); color: #fff; }
+.etat { padding: 14px; border-radius: var(--rayon); background: var(--fond-doux); }
+.etat--chargement::before {
+    content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px;
+    border: 2px solid var(--bordure); border-top-color: var(--couleur-principale); border-radius: 50%;
+    animation: tourner 0.8s linear infinite; vertical-align: -1px;
+}
+.etat--vide { font-style: italic; color: var(--texte-doux); }
+.produit { display: flex; flex-direction: column; }
+.produit__bas { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 8px; }
+.produit--rupture { opacity: 0.75; }
+.pastille { display: inline-block; font-size: 0.8rem; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+.pastille--stock { background: var(--succes-fond); color: #1e6b31; }
+.pastille--rupture { background: var(--erreur-fond); color: var(--erreur); }
+.pagination-vue { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; }
+.bouton:disabled { opacity: 0.5; cursor: not-allowed; }
+.stock-formulaire { display: flex; gap: 8px; align-items: center; }
+.stock-formulaire input { width: 100px; }
+@media (max-width: 640px) {
+    .stock-formulaire { width: 100%; }
+    .stock-formulaire input { flex: 1; width: auto; }
+}

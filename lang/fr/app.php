@@ -9,6 +9,8 @@ return [
     'nav' => [
         'accueil' => 'Accueil',
         'rendez_vous' => 'Rendez-vous',
+        'boutique' => 'Boutique',
+        'stock' => 'Gestion du stock',
         'agenda' => 'Agenda du salon',
         'reserver' => 'Réserver',
         'compte' => 'Mon compte',
@@ -128,6 +130,50 @@ return [
         'resultats' => 'Résultats (8 au maximum)',
         'terme_requis' => 'Entrez un terme de recherche.',
         'terme_longueur' => 'Le terme de recherche doit contenir de 2 à 50 caractères.',
+    ],
+
+    'produits' => [
+        'types' => [
+            'tous' => 'Tous les types',
+            'secs' => 'Cheveux secs',
+            'gras' => 'Cheveux gras',
+            'normaux' => 'Cheveux normaux',
+            'boucles' => 'Cheveux bouclés',
+            'colores' => 'Cheveux colorés',
+        ],
+        'type_invalide' => 'Ce type de cheveux n\'existe pas.',
+    ],
+
+    'boutique' => [
+        'titre' => 'Boutique',
+        'intro' => 'Trouvez un produit adapté à votre type de cheveux.',
+        'filtre' => 'Type de cheveux',
+        'chargement' => 'Chargement des produits…',
+        'vide' => 'Aucun produit pour ce type de cheveux pour le moment.',
+        'erreur' => 'Impossible de charger les produits. Vérifiez votre connexion, puis réessayez.',
+        'reessayer' => 'Réessayer',
+        'en_stock' => 'En stock',
+        'rupture' => 'Rupture de stock',
+        'pour_tous' => 'Convient à tous les types',
+        'precedent' => 'Précédent',
+        'suivant' => 'Suivant',
+        'page' => 'Page :courante sur :derniere',
+        'sans_js' => 'Activez JavaScript pour afficher la boutique.',
+    ],
+
+    'stock' => [
+        'titre' => 'Gestion du stock',
+        'intro' => 'Mettez à jour la quantité en stock. Un produit à 0 s\'affiche « Rupture de stock » dans la boutique.',
+        'produit' => 'Produit',
+        'type' => 'Type',
+        'quantite' => 'Quantité',
+        'enregistrer' => 'Enregistrer',
+        'rupture' => 'Rupture',
+        'mis_a_jour' => 'Stock de « :produit » mis à jour : :stock.',
+        'requis' => 'Entrez une quantité.',
+        'entier' => 'La quantité doit être un nombre entier positif ou zéro.',
+        'trop_grand' => 'La quantité ne peut pas dépasser 9999.',
+        'aucun' => 'Aucun produit.',
     ],
 
     'api' => [

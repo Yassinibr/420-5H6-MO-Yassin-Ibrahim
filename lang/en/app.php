@@ -9,6 +9,8 @@ return [
     'nav' => [
         'accueil' => 'Home',
         'rendez_vous' => 'Appointments',
+        'boutique' => 'Shop',
+        'stock' => 'Stock management',
         'agenda' => 'Salon schedule',
         'reserver' => 'Book',
         'compte' => 'My account',
@@ -128,6 +130,50 @@ return [
         'resultats' => 'Results (8 maximum)',
         'terme_requis' => 'Enter a search term.',
         'terme_longueur' => 'The search term must contain 2 to 50 characters.',
+    ],
+
+    'produits' => [
+        'types' => [
+            'tous' => 'All hair types',
+            'secs' => 'Dry hair',
+            'gras' => 'Oily hair',
+            'normaux' => 'Normal hair',
+            'boucles' => 'Curly hair',
+            'colores' => 'Colored hair',
+        ],
+        'type_invalide' => 'This hair type does not exist.',
+    ],
+
+    'boutique' => [
+        'titre' => 'Shop',
+        'intro' => 'Find a product suited to your hair type.',
+        'filtre' => 'Hair type',
+        'chargement' => 'Loading products…',
+        'vide' => 'No products for this hair type yet.',
+        'erreur' => 'Unable to load the products. Check your connection, then try again.',
+        'reessayer' => 'Try again',
+        'en_stock' => 'In stock',
+        'rupture' => 'Out of stock',
+        'pour_tous' => 'Suitable for all hair types',
+        'precedent' => 'Previous',
+        'suivant' => 'Next',
+        'page' => 'Page :courante of :derniere',
+        'sans_js' => 'Enable JavaScript to display the shop.',
+    ],
+
+    'stock' => [
+        'titre' => 'Stock management',
+        'intro' => 'Update the quantity in stock. A product at 0 is shown as "Out of stock" in the shop.',
+        'produit' => 'Product',
+        'type' => 'Type',
+        'quantite' => 'Quantity',
+        'enregistrer' => 'Save',
+        'rupture' => 'Out',
+        'mis_a_jour' => 'Stock of ":produit" updated: :stock.',
+        'requis' => 'Enter a quantity.',
+        'entier' => 'The quantity must be a whole number of zero or more.',
+        'trop_grand' => 'The quantity cannot exceed 9999.',
+        'aucun' => 'No products.',
     ],
 
     'api' => [
