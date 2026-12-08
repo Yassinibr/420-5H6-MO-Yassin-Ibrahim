@@ -1,44 +1,41 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('titre') – Biovie Coiffure & Soins</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 0 16px 40px; color: #222; }
-        .menu { display: flex; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid #ddd; margin-bottom: 24px; }
-        .menu strong { margin-right: auto; }
-        a { color: #7a3e65; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }
-        .succes { background: #e7f6ea; border: 1px solid #9bd3a6; padding: 10px 14px; border-radius: 6px; }
-        .erreurs { background: #fdecec; border: 1px solid #f1a9a9; padding: 10px 14px; border-radius: 6px; }
-        .erreur { color: #b42318; font-size: 0.9em; }
-        label { display: block; margin-top: 14px; font-weight: 600; }
-        input, select { padding: 6px; min-width: 260px; }
-        button { margin-top: 18px; padding: 8px 16px; cursor: pointer; }
-        form > button { display: block; }
-        .actions { display: flex; gap: 12px; align-items: center; margin-top: 20px; }
-        .actions form { margin: 0; }
-        .actions button { margin: 0; }
-        .danger { background: #b42318; color: #fff; border: none; border-radius: 4px; }
-        nav[role="navigation"] ul, .pagination { display: flex; gap: 6px; list-style: none; padding: 0; }
-        .pagination li { padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; }
-        .pagination .active { background: #7a3e65; color: #fff; }
-    </style>
+    <title>@yield('titre') – {{ __('app.nom_salon') }}</title>
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body>
-    <nav class="menu">
-        <strong>Biovie Coiffure & Soins</strong>
-        <a href="{{ route('rendez-vous.index') }}">Rendez-vous</a>
-        <a href="{{ route('rendez-vous.create') }}">Réserver</a>
-        <a href="{{ route('recits') }}">Récits</a>
-    </nav>
+    <header class="entete">
+        <strong class="entete__nom">{{ __('app.nom_salon') }}</strong>
 
-    @if (session('succes'))
-        <p class="succes">{{ session('succes') }}</p>
-    @endif
+        <nav class="menu" aria-label="Navigation principale">
+            <a href="{{ route('rendez-vous.index') }}">{{ __('app.nav.rendez_vous') }}</a>
+            <a href="{{ route('rendez-vous.create') }}">{{ __('app.nav.reserver') }}</a>
+            <a href="{{ route('recits') }}">{{ __('app.nav.recits') }}</a>
+        </nav>
 
-    @yield('contenu')
+        {{-- Choix de la langue : conservé dans la session par DefinirLangue. --}}
+        <form method="POST" action="{{ route('langue') }}" class="langue">
+            @csrf
+            <label for="langue" class="visuellement-cache">{{ __('app.nav.langue') }}</label>
+            <select id="langue" name="langue" onchange="this.form.submit()">
+                <option value="fr" @selected(app()->getLocale() === 'fr')>Français</option>
+                <option value="en" @selected(app()->getLocale() === 'en')>English</option>
+            </select>
+            <noscript><button type="submit">{{ __('app.nav.changer') }}</button></noscript>
+        </form>
+    </header>
+
+    <main class="contenu">
+        @if (session('succes'))
+            <p class="message message--succes" role="status">{{ session('succes') }}</p>
+        @endif
+
+        @yield('contenu')
+    </main>
+
+    @stack('scripts')
 </body>
 </html>

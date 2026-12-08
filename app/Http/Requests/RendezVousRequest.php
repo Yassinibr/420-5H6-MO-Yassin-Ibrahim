@@ -37,30 +37,38 @@ class RendezVousRequest extends FormRequest
                     ->where('heure', $this->input('heure'))
                     ->ignore($rendezVous instanceof RendezVous ? $rendezVous->id : null),
             ],
+            // Photo d'inspiration facultative : image JPG, PNG ou WebP de 4 Mo au maximum.
+            'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'required' => 'Le champ :attribute est obligatoire.',
-            'integer' => 'Le champ :attribute est invalide.',
-            'exists' => 'Le champ :attribute choisi n\'existe pas.',
-            'date.date_format' => 'La date doit avoir le format AAAA-MM-JJ.',
-            'date.after_or_equal' => 'La date ne peut pas être dans le passé.',
-            'heure.date_format' => 'L\'heure doit avoir le format HH:MM.',
-            'coiffeuse_id.unique' => 'Cette coiffeuse a déjà un rendez-vous à cette date et cette heure.',
+            'required' => __('app.validation.required'),
+            'integer' => __('app.validation.integer'),
+            'exists' => __('app.validation.exists'),
+            'date.date_format' => __('app.validation.date_format'),
+            'date.after_or_equal' => __('app.validation.date_passee'),
+            'heure.date_format' => __('app.validation.heure_format'),
+            'coiffeuse_id.unique' => __('app.validation.creneau_pris'),
+            'photo.file' => __('app.validation.photo_type'),
+            'photo.image' => __('app.validation.photo_type'),
+            'photo.mimes' => __('app.validation.photo_type'),
+            'photo.max' => __('app.validation.photo_taille'),
+            'photo.uploaded' => __('app.validation.photo_taille'),
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'date' => 'date',
-            'heure' => 'heure',
-            'user_id' => 'client',
-            'coiffeuse_id' => 'coiffeuse',
-            'service_id' => 'service',
+            'date' => __('app.rdv.date'),
+            'heure' => __('app.rdv.heure'),
+            'user_id' => __('app.rdv.client'),
+            'coiffeuse_id' => __('app.rdv.coiffeuse'),
+            'service_id' => __('app.rdv.service'),
+            'photo' => __('app.photo.label'),
         ];
     }
 }

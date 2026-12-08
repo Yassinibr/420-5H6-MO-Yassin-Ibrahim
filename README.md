@@ -2,9 +2,9 @@
 
 ## Version du projet
 
-Version : Chapitre 7 – Eloquent, CRUD et transactions
+Version : Chapitre 8 – Fichiers, recherche et langues
 
-Branche de développement : `chapitre-07-eloquent`
+Branche de développement : `chapitre-08-fichiers-langues`
 
 L'application PHP du chapitre 4 reste accessible avec l'étiquette `projet-chapitre-04`. Ce dépôt contient maintenant seulement la solution Laravel.
 
@@ -99,9 +99,41 @@ Le workflow `.github/workflows/ci.yml` construit l'image Docker de Laravel et v�
 | GET | `/rendez-vous/{id}/edit` | Formulaire de modification prérempli |
 | PUT | `/rendez-vous/{id}` | Enregistre la modification |
 | DELETE | `/rendez-vous/{id}` | Supprime le rendez-vous |
+| GET | `/rendez-vous/{id}/photo` | Affiche la photo d'inspiration (fichier privé) |
+| DELETE | `/rendez-vous/{id}/photo` | Bouton poubelle : supprime seulement la photo |
+| GET | `/rendez-vous/recherche?q=terme` | Recherche JSON (8 résultats au maximum) |
+| POST | `/langue` | Change la langue (français ou anglais) |
 | GET | `/recits` | Page des récits utilisateurs |
 
 Aucune écriture n'utilise `GET` : les formulaires envoient `POST`, avec `@method('PUT')` ou `@method('DELETE')` et le jeton `@csrf`.
+
+## Chapitre 8 : fichiers, recherche et langues
+
+### Photo d'inspiration
+
+* **Utilité** : le client peut joindre une photo de la coiffure souhaitée à son rendez-vous.
+* **Base de données** : la migration `add_photo_inspiration_to_rendez_vous_table` ajoute la colonne facultative `photo_inspiration`. Elle contient le chemin du fichier, pas le fichier lui-même.
+* **Validation** (`RendezVousRequest`) : champ facultatif; image JPG, PNG ou WebP de 4 Mo au maximum. `docker/php.ini` permet à PHP de recevoir jusqu'à 6 Mo, pour que ce soit Laravel qui affiche le message d'erreur.
+* **Stockage privé** : les photos sont dans `storage/app/private/rendez-vous`, hors du dossier `public/`. On ne peut les voir que par la route `/rendez-vous/{id}/photo`, qui applique la même règle de visibilité que le détail (rendez-vous annulé : 404). Un client n'a pas à voir la photo d'un autre client par une adresse publique.
+* **Modification** : sans nouveau fichier, la photo est conservée. Avec un nouveau fichier, l'ancien est supprimé du disque après l'enregistrement.
+* **Bouton poubelle** : dans le formulaire de modification, il envoie un formulaire distinct (`DELETE /rendez-vous/{id}/photo`, avec `@csrf`). Il supprime le fichier et met la colonne à `NULL`, sans toucher aux autres données du rendez-vous.
+* **Suppression du rendez-vous** : sa photo est aussi supprimée du disque.
+
+### Recherche
+
+* **Route JSON** : `GET /rendez-vous/recherche?q=…` valide un terme de 2 à 50 caractères (sinon, réponse 422 avec un message) et renvoie au plus 8 rendez-vous visibles.
+* **Plus qu'une recherche simple** : chaque mot doit correspondre au client, à la coiffeuse ou au service. Par exemple, « julie coloration » trouve les colorations faites par Julie. Les caractères `%` et `_` sont cherchés comme du texte ordinaire.
+* **Pas de données privées** : la réponse contient seulement la date, l'heure, le nom du client, la coiffeuse, le service et le lien vers le détail. Le courriel n'est jamais envoyé.
+* **Dans la page** (`public/js/recherche.js`) : `fetch` est appelé pendant la saisie, et la page affiche le chargement, l'absence de résultat, les erreurs et des liens vers les détails. Sans JavaScript, la boîte de recherche reste cachée, et la liste paginée et ses liens fonctionnent normalement.
+
+### Langues
+
+* **Traductions** : `lang/fr/app.php` et `lang/en/app.php` ont les mêmes clés. Elles couvrent la navigation, la recherche, les boutons, les confirmations, les messages de réussite et les erreurs de validation. Les contenus saisis (noms, services, descriptions) ne sont pas traduits.
+* **Choix de la langue** : une liste dans le gabarit envoie `POST /langue`. Le middleware `DefinirLangue` (ajouté au groupe `web` dans `bootstrap/app.php`) applique la langue de la session à chaque requête. L'attribut `lang` de `<html>` suit la langue choisie.
+
+### Feuille de style
+
+`public/css/app.css` est chargée dans le gabarit avec `asset()`. Elle met en forme les formulaires, la photo, la recherche et ses états. Sur un écran de moins de 640 px, la liste devient une pile de cartes et les champs prennent toute la largeur.
 
 ## Réalisation du récit US-01 dans Laravel
 
@@ -143,6 +175,13 @@ Critères ajoutés au chapitre 7 pour compléter le CRUD :
 * Un rendez-vous peut être supprimé après confirmation.
 * Un rendez-vous annulé n'est pas affiché.
 
+Critères ajoutés au chapitre 8 :
+
+* Le client peut joindre une photo d'inspiration facultative (JPG, PNG ou WebP, 4 Mo au maximum), visible dans le détail.
+* La photo peut être remplacée ou supprimée seule, sans supprimer le rendez-vous.
+* Une recherche par client, coiffeuse ou service affiche au plus 8 rendez-vous, avec un lien vers leur détail.
+* L'interface est offerte en français et en anglais.
+
 ### US-02 – Filtrer les produits
 
 **En tant que** acheteur en ligne,
@@ -161,4 +200,4 @@ Critères ajoutés au chapitre 7 pour compléter le CRUD :
 
 ## État de la remise
 
-Le récit US-01 est reconstruit dans Laravel avec Eloquent et Blade, et la ressource rendez-vous offre toutes les opérations CRUD. US-02 et US-03 ne sont pas encore réalisés.
+Le récit US-01 est reconstruit dans Laravel avec Eloquent et Blade, et la ressource rendez-vous offre toutes les opérations CRUD. Au chapitre 8, elle a reçu une photo d'inspiration, une recherche JSON asynchrone, une interface en français et en anglais, et une feuille de style adaptée aux petits écrans. US-02 et US-03 ne sont pas encore réalisés.

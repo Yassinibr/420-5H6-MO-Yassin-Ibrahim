@@ -1,0 +1,185 @@
+/* Feuille de style de Biovie, chargée dans layouts/app.blade.php avec asset('css/app.css'). */
+
+:root {
+    --couleur-principale: #7a3e65;
+    --couleur-principale-fonce: #5e2f4e;
+    --texte: #222;
+    --texte-doux: #5f5f5f;
+    --bordure: #ddd;
+    --fond-doux: #faf6f9;
+    --succes-fond: #e7f6ea;
+    --succes-bordure: #9bd3a6;
+    --erreur: #b42318;
+    --erreur-fond: #fdecec;
+    --erreur-bordure: #f1a9a9;
+    --rayon: 6px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5;
+    color: var(--texte);
+    background: #fff;
+}
+
+a { color: var(--couleur-principale); }
+a:hover { color: var(--couleur-principale-fonce); }
+
+.visuellement-cache {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- En-tête, navigation et langue ---------- */
+.entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px;
+    border-bottom: 1px solid var(--bordure);
+}
+.entete__nom { margin-right: auto; font-size: 1.1rem; }
+.menu { display: flex; flex-wrap: wrap; gap: 16px; }
+.langue select { min-width: 0; padding: 4px 8px; }
+
+.contenu { max-width: 960px; margin: 0 auto; padding: 8px 16px 48px; }
+
+/* ---------- Messages ---------- */
+.message { padding: 10px 14px; border-radius: var(--rayon); border: 1px solid; }
+.message ul { margin: 6px 0 0; padding-left: 20px; }
+.message--succes { background: var(--succes-fond); border-color: var(--succes-bordure); }
+.message--erreur { background: var(--erreur-fond); border-color: var(--erreur-bordure); }
+.erreur { color: var(--erreur); font-size: 0.9em; margin-top: 4px; }
+.aide { color: var(--texte-doux); font-size: 0.9em; margin: 4px 0 0; }
+
+/* ---------- Boutons ---------- */
+button, .bouton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+    background: #fff;
+    color: var(--texte);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+.bouton--principal { background: var(--couleur-principale); border-color: var(--couleur-principale); color: #fff; }
+.bouton--principal:hover { background: var(--couleur-principale-fonce); }
+.bouton--danger { background: var(--erreur); border-color: var(--erreur); color: #fff; }
+.bouton--poubelle { padding: 8px; color: var(--erreur); border-color: var(--erreur-bordure); }
+.bouton--poubelle:hover { background: var(--erreur-fond); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 24px; }
+.actions form { margin: 0; }
+
+/* ---------- Formulaires ---------- */
+.formulaire { max-width: 520px; }
+.champ { margin-top: 16px; }
+.champ label { display: block; font-weight: 600; margin-bottom: 4px; }
+input, select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #bbb;
+    border-radius: var(--rayon);
+    font: inherit;
+}
+input[type="file"] { padding: 6px; background: var(--fond-doux); }
+.formulaire > .bouton--principal { margin-top: 20px; }
+
+/* ---------- Photo d'inspiration ---------- */
+.photo-actuelle { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.photo-actuelle img,
+.photo img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--rayon);
+    border: 1px solid var(--bordure);
+}
+.photo-actuelle img { width: 160px; height: 160px; object-fit: cover; }
+.photo { margin: 0; }
+.photo figcaption { font-weight: 600; margin-bottom: 6px; }
+.photo img { max-height: 360px; object-fit: contain; }
+.photo__aucune { color: var(--texte-doux); font-style: italic; }
+
+.detail { display: grid; grid-template-columns: 1fr 280px; gap: 24px; align-items: start; }
+
+/* ---------- Tableaux et pagination ---------- */
+.tableau { width: 100%; border-collapse: collapse; }
+.tableau th, .tableau td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }
+.tableau--detail th { width: 35%; color: var(--texte-doux); font-weight: 600; }
+
+.pagination { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin-top: 16px; }
+.pagination li > * { display: block; padding: 4px 10px; border: 1px solid var(--bordure); border-radius: 4px; }
+.pagination .active > * { background: var(--couleur-principale); color: #fff; border-color: var(--couleur-principale); }
+.pagination .disabled > * { color: #aaa; }
+
+/* ---------- Recherche ---------- */
+.recherche {
+    background: var(--fond-doux);
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+    padding: 14px 16px;
+    margin-bottom: 24px;
+}
+.recherche label { font-weight: 600; }
+.recherche__ligne { display: flex; gap: 8px; margin-top: 4px; }
+.recherche__ligne input { flex: 1; }
+.recherche__etat { margin: 10px 0 0; }
+.recherche__etat:empty { display: none; }
+.recherche__etat--chargement { color: var(--texte-doux); }
+.recherche__etat--chargement::before {
+    content: "";
+    display: inline-block;
+    width: 12px; height: 12px;
+    margin-right: 8px;
+    border: 2px solid var(--bordure);
+    border-top-color: var(--couleur-principale);
+    border-radius: 50%;
+    animation: tourner 0.8s linear infinite;
+    vertical-align: -1px;
+}
+.recherche__etat--vide { color: var(--texte-doux); font-style: italic; }
+.recherche__etat--erreur { color: var(--erreur); }
+.recherche__resultats { list-style: none; margin: 10px 0 0; padding: 0; }
+.recherche__resultats:empty { display: none; }
+.recherche__resultats li {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px;
+    padding: 8px 10px; background: #fff; border: 1px solid var(--bordure); border-radius: var(--rayon);
+    margin-top: 6px;
+}
+.recherche__resultats span { color: var(--texte-doux); }
+
+@keyframes tourner { to { transform: rotate(360deg); } }
+
+/* ---------- Petit écran ---------- */
+@media (max-width: 640px) {
+    .entete__nom { width: 100%; }
+    .detail { grid-template-columns: 1fr; }
+    .recherche__ligne { flex-direction: column; }
+
+    /* La liste devient une pile de cartes : chaque cellule affiche son titre. */
+    .tableau thead { display: none; }
+    .tableau:not(.tableau--detail) tr {
+        display: block;
+        border: 1px solid var(--bordure);
+        border-radius: var(--rayon);
+        margin-bottom: 10px;
+        padding: 4px 0;
+    }
+    .tableau:not(.tableau--detail) td { display: flex; justify-content: space-between; gap: 12px; border: none; padding: 4px 10px; }
+    .tableau:not(.tableau--detail) td::before { content: attr(data-titre); font-weight: 600; color: var(--texte-doux); }
+    .tableau--detail th, .tableau--detail td { display: block; width: auto; border: none; padding: 2px 0; }
+    .tableau--detail td { padding-bottom: 10px; border-bottom: 1px solid #eee; }
+
+    .photo-actuelle img { width: 120px; height: 120px; }
+}

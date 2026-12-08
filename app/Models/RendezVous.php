@@ -17,7 +17,7 @@ class RendezVous extends Model
     // Laravel devinerait « rendez_vouses » : on indique le vrai nom de la table.
     protected $table = 'rendez_vous';
 
-    protected $fillable = ['date', 'heure', 'user_id', 'coiffeuse_id', 'service_id'];
+    protected $fillable = ['date', 'heure', 'user_id', 'coiffeuse_id', 'service_id', 'photo_inspiration'];
 
     protected function casts(): array
     {

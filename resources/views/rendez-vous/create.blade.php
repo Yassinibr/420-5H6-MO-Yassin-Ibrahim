@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('titre', 'Réserver un rendez-vous')
+@section('titre', __('app.rdv.reserver_titre'))
 
 @section('contenu')
-    <h1>Réserver un rendez-vous</h1>
+    <h1>{{ __('app.rdv.reserver_titre') }}</h1>
 
-    <form method="POST" action="{{ route('rendez-vous.store') }}">
+    <form method="POST" action="{{ route('rendez-vous.store') }}" enctype="multipart/form-data" class="formulaire">
         @include('rendez-vous._formulaire')
 
-        <button type="submit">Réserver</button>
+        <button type="submit" class="bouton bouton--principal">{{ __('app.rdv.bouton_reserver') }}</button>
     </form>
 
-    <p><a href="{{ route('rendez-vous.index') }}">Retour à la liste</a></p>
+    <p><a href="{{ route('rendez-vous.index') }}">{{ __('app.rdv.retour') }}</a></p>
 @endsection

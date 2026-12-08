@@ -7,11 +7,23 @@ use App\Models\Coiffeuse;
 use App\Models\RendezVous;
 use App\Models\Service;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RendezVousController extends Controller
 {
+    /**
+     * Disque privé (storage/app/private) : les photos ne sont pas accessibles
+     * directement par une adresse publique, seulement par la route photo().
+     */
+    private const DISQUE = 'local';
+    private const DOSSIER_PHOTOS = 'rendez-vous';
+
     /**
      * Liste paginée des rendez-vous visibles.
      */
@@ -35,12 +47,18 @@ class RendezVousController extends Controller
 
     public function store(RendezVousRequest $request): RedirectResponse
     {
-        // Une seule écriture : aucune transaction n'est nécessaire.
-        $rendezVous = RendezVous::create($request->validated());
+        // Le fichier ne fait pas partie des colonnes : on garde seulement son chemin.
+        $donnees = $request->safe()->except('photo');
+
+        if ($request->hasFile('photo')) {
+            $donnees['photo_inspiration'] = $request->file('photo')->store(self::DOSSIER_PHOTOS, self::DISQUE);
+        }
+
+        $rendezVous = RendezVous::create($donnees);
 
         return redirect()
             ->route('rendez-vous.show', $rendezVous)
-            ->with('succes', 'Le rendez-vous a été réservé.');
+            ->with('succes', __('app.rdv.cree'));
     }
 
     public function show(RendezVous $rendezVous): View
@@ -63,21 +81,117 @@ class RendezVousController extends Controller
     public function update(RendezVousRequest $request, RendezVous $rendezVous): RedirectResponse
     {
         $this->verifierVisible($rendezVous);
-        $rendezVous->update($request->validated());
+        $donnees = $request->safe()->except('photo');
+
+        // Sans nouveau fichier, l'ancienne photo est conservée (la colonne n'est pas modifiée).
+        if ($request->hasFile('photo')) {
+            $ancienne = $rendezVous->photo_inspiration;
+            $donnees['photo_inspiration'] = $request->file('photo')->store(self::DOSSIER_PHOTOS, self::DISQUE);
+        }
+
+        $rendezVous->update($donnees);
+
+        // Remplacement : on supprime l'ancien fichier du disque seulement après l'enregistrement réussi.
+        if (! empty($ancienne)) {
+            Storage::disk(self::DISQUE)->delete($ancienne);
+        }
 
         return redirect()
             ->route('rendez-vous.show', $rendezVous)
-            ->with('succes', 'Le rendez-vous a été modifié.');
+            ->with('succes', __('app.rdv.modifie'));
     }
 
     public function destroy(RendezVous $rendezVous): RedirectResponse
     {
         $this->verifierVisible($rendezVous);
+        $photo = $rendezVous->photo_inspiration;
+
         $rendezVous->delete();
+
+        if ($photo) {
+            Storage::disk(self::DISQUE)->delete($photo);
+        }
 
         return redirect()
             ->route('rendez-vous.index')
-            ->with('succes', 'Le rendez-vous a été supprimé.');
+            ->with('succes', __('app.rdv.supprime'));
+    }
+
+    /**
+     * Affiche la photo d'inspiration (fichier privé) en respectant la règle de visibilité.
+     */
+    public function photo(RendezVous $rendezVous): StreamedResponse
+    {
+        $this->verifierVisible($rendezVous);
+
+        abort_unless(
+            $rendezVous->photo_inspiration && Storage::disk(self::DISQUE)->exists($rendezVous->photo_inspiration),
+            404
+        );
+
+        return Storage::disk(self::DISQUE)->response($rendezVous->photo_inspiration);
+    }
+
+    /**
+     * Bouton poubelle : supprime seulement la photo et son chemin, pas le rendez-vous.
+     */
+    public function destroyPhoto(RendezVous $rendezVous): RedirectResponse
+    {
+        $this->verifierVisible($rendezVous);
+
+        if ($rendezVous->photo_inspiration) {
+            Storage::disk(self::DISQUE)->delete($rendezVous->photo_inspiration);
+            $rendezVous->update(['photo_inspiration' => null]);
+        }
+
+        return redirect()
+            ->route('rendez-vous.edit', $rendezVous)
+            ->with('succes', __('app.photo.supprimee'));
+    }
+
+    /**
+     * Recherche JSON : chaque mot doit correspondre au client, à la coiffeuse ou au service.
+     * Exemple : « julie coloration » trouve les colorations avec Julie.
+     */
+    public function recherche(Request $request): JsonResponse
+    {
+        $valide = $request->validate([
+            'q' => ['required', 'string', 'min:2', 'max:50'],
+        ], [
+            'q.required' => __('app.recherche.terme_requis'),
+            'q.min' => __('app.recherche.terme_longueur'),
+            'q.max' => __('app.recherche.terme_longueur'),
+        ]);
+
+        $mots = preg_split('/\s+/', trim($valide['q']), -1, PREG_SPLIT_NO_EMPTY);
+
+        $requete = RendezVous::visibles()->with(['user', 'coiffeuse', 'service']);
+
+        foreach ($mots as $mot) {
+            // On échappe % et _ pour qu'ils soient cherchés comme des caractères ordinaires.
+            $motif = '%' . addcslashes($mot, '%_\\') . '%';
+
+            $requete->where(function (Builder $q) use ($motif) {
+                $q->whereHas('user', fn (Builder $u) => $u->where('nom', 'like', $motif)->orWhere('prenom', 'like', $motif))
+                    ->orWhereHas('coiffeuse', fn (Builder $c) => $c->where('nom', 'like', $motif)->orWhere('prenom', 'like', $motif))
+                    ->orWhereHas('service', fn (Builder $s) => $s->where('nom', 'like', $motif));
+            });
+        }
+
+        $resultats = $requete->orderBy('date')->orderBy('heure')->limit(8)->get();
+
+        // On choisit les champs envoyés : pas de courriel ni d'autre donnée privée du client.
+        return response()->json([
+            'resultats' => $resultats->map(fn (RendezVous $rdv) => [
+                'id' => $rdv->id,
+                'date' => $rdv->date->format('Y-m-d'),
+                'heure' => $rdv->heureCourte(),
+                'client' => $rdv->user->nomComplet(),
+                'coiffeuse' => $rdv->coiffeuse->nomComplet(),
+                'service' => $rdv->service->nom,
+                'url' => route('rendez-vous.show', $rdv),
+            ]),
+        ]);
     }
 
     /**
