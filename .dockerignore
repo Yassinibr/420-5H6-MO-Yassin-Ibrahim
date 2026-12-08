@@ -11,4 +11,6 @@ storage/framework/cache/data/*
 storage/framework/sessions/*
 storage/framework/views/*
 SQL
-postman
+testpostman
+public/build
+public/hot

@@ -10,17 +10,31 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Vérification rapide du frontend seul : installation exacte (package-lock.json) et compilation Vite.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Compiler le frontend (Vue + Vite)
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          test -f public/build/manifest.json
+
+      # L'image de production compile aussi le frontend (étape Node du Dockerfile) et l'inclut.
       - name: Construire l'image du commit
         run: docker build --pull -t app-laravel:${{ github.sha }} .
 
-      - name: Vérifier la syntaxe de public/index.php
-        run: docker run --rm app-laravel:${{ github.sha }} php -l public/index.php
+      - name: Vérifier la syntaxe de public/index.php et la présence du frontend compilé
+        run: >
+          docker run --rm app-laravel:${{ github.sha }}
+          sh -c "php -l public/index.php && test -f public/build/manifest.json"
 
       # L'image contient seulement les dépendances de production : on ajoute celles de
       # développement (PHPUnit) dans un conteneur jetable, puis on lance les tests.
-      # Base de test : SQLite en mémoire (phpunit.xml). Aucun secret n'est utilisé, et reCAPTCHA
-      # est simulé avec Http::fake(). Le .env créé est VIDE : toutes les valeurs de test viennent
-      # de phpunit.xml (il évite seulement l'avertissement « .env introuvable » de Laravel).
+      # Base de test : SQLite en mémoire (phpunit.xml). Aucun secret n'est utilisé, reCAPTCHA
+      # est simulé avec Http::fake() et les photos avec Storage::fake(). Le .env créé est VIDE :
+      # toutes les valeurs de test viennent de phpunit.xml.
       - name: Exécuter les tests Laravel
         run: >
           docker run --rm app-laravel:${{ github.sha }}
