@@ -2,9 +2,9 @@
 
 ## Version du projet
 
-Version : Chapitre 9 – Authentification et autorisation
+Version : Chapitre 10 – Tests et intégration continue
 
-Branche de développement : `chapitre-09-authentification`
+Branche de développement : `chapitre-10-tests`
 
 L'application PHP du chapitre 4 reste accessible avec l'étiquette `projet-chapitre-04`. Ce dépôt contient maintenant seulement la solution Laravel.
 
@@ -107,9 +107,82 @@ Règles de suppression des clés étrangères :
 
 Les autres tables (`cache`, `jobs`, `sessions`, `password_reset_tokens`, etc.) sont fournies par Laravel.
 
+## Tests automatisés
+
+### Lancer les tests
+
+```powershell
+docker compose exec app php artisan test
+```
+
+Pour lancer un seul fichier ou un seul test :
+
+```powershell
+docker compose exec app php artisan test tests/Feature/AutorisationTest.php
+docker compose exec app php artisan test --filter=un_autre_client_recoit_403
+```
+
+Sous Windows, le dossier monté rend le premier test lent (environ 20 secondes, le temps de créer les tables). Dans le CI, les 63 tests prennent environ 5 secondes.
+
+### Base de données de test isolée
+
+* `phpunit.xml` impose SQLite en mémoire (`DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`) avec `force="true"`. Ces valeurs l'emportent même si une variable `DB_CONNECTION` existe déjà.
+* `RefreshDatabase` recrée les tables pour chaque test. Les factories créent seulement les données dont le scénario a besoin.
+* **Garde-fou** : `tests/TestCase.php` arrête les tests si la connexion n'est pas SQLite en mémoire, *avant* que `RefreshDatabase` n'efface quoi que ce soit. La base MySQL de développement n'est jamais touchée (vérifié : même nombre de rendez-vous avant et après les tests).
+* `phpunit.xml` contient aussi une `APP_KEY` et des clés reCAPTCHA réservées aux tests. Ce ne sont pas des secrets : le CI n'a pas de fichier `.env`.
+
+### Services externes simulés
+
+* **reCAPTCHA** : `Http::fake()` simule la réponse de Google (succès, refus ou service injoignable). `Http::preventStrayRequests()` (dans `TestCase`) fait échouer tout test qui tenterait un vrai appel réseau.
+* **Fichiers** : `Storage::fake('local')` remplace le disque. Les photos des tests ne sont jamais écrites dans `storage/`.
+
+### Ce qui est testé
+
+Pour chaque fonctionnalité, les tests vérifient le cas qui doit réussir et les refus pertinents. Pour chaque écriture refusée, ils vérifient aussi que la base n'a pas changé (nombre de lignes ou valeurs identiques avant et après).
+
+| Fichier | Fonctionnalité | Cas vérifiés |
+|---|---|---|
+| `ConsultationTest` | Accueil, Mon compte, détail, agenda | accueil public sans données de clients; Mon compte exige une connexion et n'affiche que ses propres rendez-vous; détail avec date et tarif (US-01); 404 inexistant, `/abc` et annulé; 403 pour un autre client; agenda paginé (10 + 2) sans annulés; liste vide |
+| `EcritureRendezVousTest` | US-01 : réserver, modifier, supprimer | réservation au nom de la personne connectée même si `user_id` est injecté; visiteur refusé; **créneau déjà pris refusé**; même créneau avec une autre coiffeuse accepté; données invalides refusées; formulaire prérempli et modification; garder son propre créneau; modification invalide sans changement; suppression; pas de suppression par `GET` |
+| `PhotoInspirationTest` | Photo d'inspiration | chemin en base et fichier sur le disque; PDF refusé; image de plus de 4 Mo refusée; modification sans fichier qui garde la photo; remplacement qui supprime l'ancien fichier; poubelle qui retire seulement la photo; 403 pour un autre client; suppression du rendez-vous qui supprime la photo |
+| `RechercheEtLangueTest` | Recherche JSON et langues | 8 résultats au maximum, sans courriel; chaque mot doit correspondre; annulés exclus; liste vide; 422 si moins de 2 ou plus de 50 caractères; `%` cherché comme du texte; 403 pour un client; langue conservée en session et `lang="en"`; langue non offerte refusée; contenus saisis non traduits |
+| `InscriptionTest` | Inscription et reCAPTCHA | compte client créé, mot de passe haché, connecté; Google appelé côté serveur avec la clé secrète; rôle impossible à choisir; clé secrète absente du HTML; confirmations différentes refusées; courriel déjà utilisé; reCAPTCHA absent (Google non appelé), refusé ou Google injoignable : **aucun compte créé** |
+| `ConnexionTest` | Connexion et déconnexion | connexion valide; mauvais mot de passe; **après 5 échecs, même le bon mot de passe est refusé**; blocage levé après 61 secondes (`travel()`); `guest` renvoie vers Mon compte; déconnexion; pas de déconnexion par `GET` |
+| `AutorisationTest` | Rôle et policy | agenda : visiteur redirigé, client 403, gérant 200; menu adapté au rôle; **un autre client et le gérant reçoivent 403** sur le formulaire et l'enregistrement, et les données restent intactes; le 403 arrive avant la validation; suppression refusée à un autre client; bouton Modifier affiché seulement au propriétaire |
+
+### Les tests détectent vraiment les erreurs
+
+Pour trois tests importants, on a volontairement introduit une erreur dans l'application, vérifié que le test échouait, puis remis le code d'origine :
+
+* retrait du filtre des rendez-vous annulés dans Mon compte → `mon_compte_affiche_seulement_les_rendez_vous_de_la_personne_connectee` échoue;
+* retrait de la règle du créneau unique → `un_creneau_deja_reserve_pour_la_meme_coiffeuse_est_refuse` échoue (erreur SQL au lieu du message);
+* policy `update` qui renvoie toujours `true` → 4 tests d'`AutorisationTest` échouent.
+
 ## Intégration continue
 
-Le workflow `.github/workflows/ci.yml` construit l'image Docker de Laravel et vérifie la syntaxe de `public/index.php` à chaque push et pull request.
+Le workflow `.github/workflows/ci.yml` s'exécute à chaque push et pull request :
+
+1. il construit l'image Docker de Laravel à partir d'un clone neuf;
+2. il vérifie la syntaxe de `public/index.php`;
+3. dans un conteneur jetable créé à partir de cette image, il installe les dépendances de développement (PHPUnit) et lance `php artisan test`.
+
+Le CI n'utilise aucun secret : la base de test est SQLite en mémoire, et reCAPTCHA est simulé.
+
+## Travail avec un agent IA
+
+* **Agent** : Claude Code (modèle Claude Opus 5.5), dans l'application de bureau Claude.
+* **Critère visé** : US-01 / chapitre 9, « Seul le client propriétaire peut modifier son rendez-vous; un autre compte reçoit 403 ».
+* **Test** : `tests/Feature/AutorisationTest.php`, `test_un_autre_client_recoit_403_sur_le_formulaire_et_l_enregistrement` (avec `test_le_gerant_ne_peut_pas_modifier_le_rendez_vous_d_un_client`).
+* **Commit** : `8768cef` (« Tests d'autorisation : section du gérant et policy du propriétaire »).
+* **Exemple de prompt** :
+
+  > Pour le critère « seul le propriétaire peut modifier son rendez-vous », écris des tests Laravel qui réutilisent la policy existante (`RendezVousPolicy`). Vérifie qu'un autre client et le gérant reçoivent 403 sur `GET /rendez-vous/{id}/edit` et sur `PUT /rendez-vous/{id}`, même sans passer par le bouton, et que les données du rendez-vous restent identiques après la tentative. Utilise la base SQLite en mémoire et les factories. Ne modifie pas le code de l'application.
+
+* **Vérifications** :
+  * relecture des assertions;
+  * exécution des tests (réussis);
+  * policy `update` modifiée volontairement pour renvoyer `true` : le test échoue, ce qui prouve qu'il détecte une permission manquante;
+  * même parcours vérifié sur l'application en marche, par des requêtes HTTP de client2 sur le rendez-vous de client1 (403 pour le formulaire et l'enregistrement, données inchangées).
 
 ## Routes principales
 
