@@ -10,10 +10,35 @@
     <header class="entete">
         <strong class="entete__nom">{{ __('app.nom_salon') }}</strong>
 
+        {{-- Navigation adaptée : visiteur, client ou gérant. --}}
         <nav class="menu" aria-label="Navigation principale">
-            <a href="{{ route('rendez-vous.index') }}">{{ __('app.nav.rendez_vous') }}</a>
-            <a href="{{ route('rendez-vous.create') }}">{{ __('app.nav.reserver') }}</a>
+            <a href="{{ route('accueil') }}">{{ __('app.nav.accueil') }}</a>
+
+            @auth
+                <a href="{{ route('rendez-vous.create') }}">{{ __('app.nav.reserver') }}</a>
+                <a href="{{ route('compte') }}">{{ __('app.nav.compte') }}</a>
+
+                @if (auth()->user()->estGerant())
+                    <a href="{{ route('rendez-vous.index') }}">{{ __('app.nav.agenda') }}</a>
+                @endif
+            @endauth
+
             <a href="{{ route('recits') }}">{{ __('app.nav.recits') }}</a>
+
+            @guest
+                <a href="{{ route('login') }}">{{ __('app.nav.connexion') }}</a>
+                <a href="{{ route('inscription') }}">{{ __('app.nav.inscription') }}</a>
+            @endguest
+
+            @auth
+                {{-- Déconnexion : écriture dans la session, donc formulaire POST avec CSRF. --}}
+                <form method="POST" action="{{ route('logout') }}" class="menu__deconnexion">
+                    @csrf
+                    <button type="submit" class="bouton-lien">
+                        {{ __('app.nav.deconnexion') }} ({{ auth()->user()->prenom }})
+                    </button>
+                </form>
+            @endauth
         </nav>
 
         {{-- Choix de la langue : conservé dans la session par DefinirLangue. --}}

@@ -14,8 +14,19 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const ROLE_CLIENT = 'client';
+    public const ROLE_GERANT = 'gerant';
+
     /**
-     * The attributes that are mass assignable.
+     * Valeur par défaut en mémoire (la base a aussi « client » par défaut).
+     */
+    protected $attributes = [
+        'role' => self::ROLE_CLIENT,
+    ];
+
+    /**
+     * Champs remplissables par create()/update().
+     * « role » n'y est volontairement pas : un formulaire ne peut jamais choisir le rôle.
      *
      * @var list<string>
      */
@@ -63,5 +74,10 @@ class User extends Authenticatable
     public function nomComplet(): string
     {
         return $this->prenom . ' ' . $this->nom;
+    }
+
+    public function estGerant(): bool
+    {
+        return $this->role === self::ROLE_GERANT;
     }
 }

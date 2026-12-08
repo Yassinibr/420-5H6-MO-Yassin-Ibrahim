@@ -15,6 +15,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\DefinirLangue::class,
         ]);
+
+        // Alias utilisé dans les routes : ->middleware('role:gerant').
+        $middleware->alias([
+            'role' => \App\Http\Middleware\VerifierRole::class,
+        ]);
+
+        // « auth » envoie les visiteurs vers la connexion;
+        // « guest » renvoie une personne déjà connectée vers Mon compte.
+        $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->redirectUsersTo(fn () => route('compte'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

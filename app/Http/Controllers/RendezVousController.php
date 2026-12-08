@@ -6,11 +6,11 @@ use App\Http\Requests\RendezVousRequest;
 use App\Models\Coiffeuse;
 use App\Models\RendezVous;
 use App\Models\Service;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -25,7 +25,8 @@ class RendezVousController extends Controller
     private const DOSSIER_PHOTOS = 'rendez-vous';
 
     /**
-     * Liste paginée des rendez-vous visibles.
+     * Agenda du salon : liste paginée de TOUS les rendez-vous visibles.
+     * Section réservée au gérant par le middleware « role:gerant » (routes/web.php).
      */
     public function index(): View
     {
@@ -50,6 +51,9 @@ class RendezVousController extends Controller
         // Le fichier ne fait pas partie des colonnes : on garde seulement son chemin.
         $donnees = $request->safe()->except('photo');
 
+        // Le propriétaire vient de la session authentifiée, jamais du formulaire.
+        $donnees['user_id'] = $request->user()->id;
+
         if ($request->hasFile('photo')) {
             $donnees['photo_inspiration'] = $request->file('photo')->store(self::DOSSIER_PHOTOS, self::DISQUE);
         }
@@ -64,6 +68,7 @@ class RendezVousController extends Controller
     public function show(RendezVous $rendezVous): View
     {
         $this->verifierVisible($rendezVous);
+        Gate::authorize('view', $rendezVous); // propriétaire ou gérant, sinon 403
         $rendezVous->load(['user', 'coiffeuse', 'service']);
 
         return view('rendez-vous.show', ['rendezVous' => $rendezVous]);
@@ -72,6 +77,8 @@ class RendezVousController extends Controller
     public function edit(RendezVous $rendezVous): View
     {
         $this->verifierVisible($rendezVous);
+        // Policy vérifiée côté serveur : cacher le bouton ne suffit pas.
+        Gate::authorize('update', $rendezVous);
 
         return view('rendez-vous.edit', $this->listesDuFormulaire() + [
             'rendezVous' => $rendezVous,
@@ -80,7 +87,9 @@ class RendezVousController extends Controller
 
     public function update(RendezVousRequest $request, RendezVous $rendezVous): RedirectResponse
     {
+        // RendezVousRequest::authorize() applique aussi la policy « update » avant la validation.
         $this->verifierVisible($rendezVous);
+        Gate::authorize('update', $rendezVous);
         $donnees = $request->safe()->except('photo');
 
         // Sans nouveau fichier, l'ancienne photo est conservée (la colonne n'est pas modifiée).
@@ -101,9 +110,10 @@ class RendezVousController extends Controller
             ->with('succes', __('app.rdv.modifie'));
     }
 
-    public function destroy(RendezVous $rendezVous): RedirectResponse
+    public function destroy(Request $request, RendezVous $rendezVous): RedirectResponse
     {
         $this->verifierVisible($rendezVous);
+        Gate::authorize('delete', $rendezVous);
         $photo = $rendezVous->photo_inspiration;
 
         $rendezVous->delete();
@@ -112,8 +122,9 @@ class RendezVousController extends Controller
             Storage::disk(self::DISQUE)->delete($photo);
         }
 
+        // Le gérant revient à l'agenda; le client, à son compte.
         return redirect()
-            ->route('rendez-vous.index')
+            ->route($request->user()->estGerant() ? 'rendez-vous.index' : 'compte')
             ->with('succes', __('app.rdv.supprime'));
     }
 
@@ -123,6 +134,7 @@ class RendezVousController extends Controller
     public function photo(RendezVous $rendezVous): StreamedResponse
     {
         $this->verifierVisible($rendezVous);
+        Gate::authorize('view', $rendezVous);
 
         abort_unless(
             $rendezVous->photo_inspiration && Storage::disk(self::DISQUE)->exists($rendezVous->photo_inspiration),
@@ -138,6 +150,7 @@ class RendezVousController extends Controller
     public function destroyPhoto(RendezVous $rendezVous): RedirectResponse
     {
         $this->verifierVisible($rendezVous);
+        Gate::authorize('update', $rendezVous);
 
         if ($rendezVous->photo_inspiration) {
             Storage::disk(self::DISQUE)->delete($rendezVous->photo_inspiration);
@@ -207,8 +220,8 @@ class RendezVousController extends Controller
      */
     private function listesDuFormulaire(): array
     {
+        // Plus de liste de clients : le client est la personne connectée.
         return [
-            'clients' => User::orderBy('nom')->orderBy('prenom')->get(),
             'coiffeuses' => Coiffeuse::orderBy('prenom')->get(),
             'services' => Service::orderBy('nom')->get(),
         ];
