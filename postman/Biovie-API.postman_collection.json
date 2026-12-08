@@ -1,0 +1,228 @@
+{
+  "info": {
+    "name": "Biovie – API des rendez-vous",
+    "description": "Collection du chapitre 11. Choisissez l'environnement « Biovie local », puis lancez les requêtes dans l'ordre (ou avec le Collection Runner). La connexion enregistre le jeton dans {{jeton_postman}} ; il n'est jamais écrit dans ce fichier. Comptes de démonstration : base locale créée par `php artisan migrate:fresh --seed`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{jeton_postman}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "01 – Connexion API (200, jeton)",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('200 et jeton reçu', () => {",
+          "  pm.response.to.have.status(200);",
+          "  const corps = pm.response.json();",
+          "  pm.expect(corps.token).to.be.a('string').and.not.empty;",
+          "  pm.environment.set('jeton_postman', corps.token);",
+          "});"
+        ]}
+      }],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{courriel}}\",\n  \"password\": \"{{mot_de_passe}}\"\n}" },
+        "url": "{{host}}/api/login"
+      }
+    },
+    {
+      "name": "02 – Lister mes rendez-vous (GET, 200)",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('200, data, links et meta', () => {",
+          "  pm.response.to.have.status(200);",
+          "  const corps = pm.response.json();",
+          "  pm.expect(corps).to.have.keys('data', 'links', 'meta');",
+          "  if (corps.data.length > 0) pm.environment.set('rdv_id', corps.data[0].id);",
+          "});"
+        ]}
+      }],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": { "raw": "{{host}}/api/rendez-vous?page=1", "host": ["{{host}}"], "path": ["api", "rendez-vous"], "query": [{ "key": "page", "value": "1" }] }
+      }
+    },
+    {
+      "name": "03 – Consulter un détail (GET, 200)",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('200 et bon identifiant', () => {",
+          "  pm.response.to.have.status(200);",
+          "  pm.expect(pm.response.json().data.id).to.eql(Number(pm.environment.get('rdv_id')));",
+          "});"
+        ]}
+      }],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{host}}/api/rendez-vous/{{rdv_id}}"
+      }
+    },
+    {
+      "name": "04 – Détail absent (GET, 404)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('404', () => pm.response.to.have.status(404));"
+      ]}}],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{host}}/api/rendez-vous/999999"
+      }
+    },
+    {
+      "name": "05 – Créer SANS jeton (POST, 401)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('401 : écriture refusée sans jeton', () => pm.response.to.have.status(401));"
+      ]}}],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"date\": \"2027-06-15\",\n  \"heure\": \"10:00\",\n  \"coiffeuse_id\": 1,\n  \"service_id\": 1\n}" },
+        "url": "{{host}}/api/rendez-vous"
+      }
+    },
+    {
+      "name": "06 – Créer avec le jeton (POST, 201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": { "type": "text/javascript", "exec": [
+            "// Date future aléatoire pour ne pas réutiliser un créneau déjà pris.",
+            "const date = new Date();",
+            "date.setDate(date.getDate() + 30 + Math.floor(Math.random() * 300));",
+            "pm.environment.set('date_rdv', date.toISOString().slice(0, 10));"
+          ]}
+        },
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 et rendez-vous au nom du compte connecté', () => {",
+            "  pm.response.to.have.status(201);",
+            "  const rdv = pm.response.json().data;",
+            "  pm.environment.set('rdv_cree_id', rdv.id);",
+            "  pm.expect(rdv.date).to.eql(pm.environment.get('date_rdv'));",
+            "});"
+          ]}
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"date\": \"{{date_rdv}}\",\n  \"heure\": \"10:00\",\n  \"coiffeuse_id\": 1,\n  \"service_id\": 1,\n  \"user_id\": 999\n}" },
+        "description": "user_id est volontairement envoyé : il est ignoré, le propriétaire vient du jeton.",
+        "url": "{{host}}/api/rendez-vous"
+      }
+    },
+    {
+      "name": "07 – Créer avec des données invalides (POST, 422)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('422 et erreurs par champ', () => {",
+        "  pm.response.to.have.status(422);",
+        "  pm.expect(pm.response.json().errors).to.have.any.keys('date', 'heure');",
+        "});"
+      ]}}],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"date\": \"2020-01-01\",\n  \"heure\": \"25:99\"\n}" },
+        "url": "{{host}}/api/rendez-vous"
+      }
+    },
+    {
+      "name": "08 – Modifier avec PUT (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('200 et nouvelle heure', () => {",
+        "  pm.response.to.have.status(200);",
+        "  pm.expect(pm.response.json().data.heure).to.eql('14:00');",
+        "});"
+      ]}}],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"date\": \"{{date_rdv}}\",\n  \"heure\": \"14:00\",\n  \"coiffeuse_id\": 1,\n  \"service_id\": 2\n}" },
+        "url": "{{host}}/api/rendez-vous/{{rdv_cree_id}}"
+      }
+    },
+    {
+      "name": "09 – Modifier le rendez-vous d'un autre client (PUT, 403)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('403 : pas le propriétaire', () => pm.response.to.have.status(403));"
+      ]}}],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"date\": \"{{date_rdv}}\",\n  \"heure\": \"16:00\",\n  \"coiffeuse_id\": 1,\n  \"service_id\": 1\n}" },
+        "description": "rdv_autre_client = un rendez-vous de client2@biovie.test (le n° 2 après migrate:fresh --seed).",
+        "url": "{{host}}/api/rendez-vous/{{rdv_autre_client}}"
+      }
+    },
+    {
+      "name": "10 – Supprimer (DELETE, 204)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('204 sans contenu', () => {",
+        "  pm.response.to.have.status(204);",
+        "  pm.expect(pm.response.text()).to.eql('');",
+        "});"
+      ]}}],
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{host}}/api/rendez-vous/{{rdv_cree_id}}"
+      }
+    },
+    {
+      "name": "11 – Déconnexion (POST, 204)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('204 : jeton révoqué', () => pm.response.to.have.status(204));"
+      ]}}],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{host}}/api/logout"
+      }
+    },
+    {
+      "name": "12 – Écrire avec le jeton révoqué (POST, 401)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('401 : le jeton révoqué ne fonctionne plus', () => pm.response.to.have.status(401));",
+        "pm.environment.set('jeton_postman', '');"
+      ]}}],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"date\": \"{{date_rdv}}\",\n  \"heure\": \"10:00\",\n  \"coiffeuse_id\": 1,\n  \"service_id\": 1\n}" },
+        "url": "{{host}}/api/rendez-vous"
+      }
+    }
+  ]
+}

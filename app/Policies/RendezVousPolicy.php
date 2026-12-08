@@ -12,6 +12,14 @@ use App\Models\User;
 class RendezVousPolicy
 {
     /**
+     * Réserver : un compte client ou gérant. Le rôle vient du compte reconnu, jamais du JSON reçu.
+     */
+    public function create(User $user): bool
+    {
+        return in_array($user->role, [User::ROLE_CLIENT, User::ROLE_GERANT], true);
+    }
+
+    /**
      * Voir le détail (et la photo) : le client propriétaire ou le gérant.
      */
     public function view(User $user, RendezVous $rendezVous): bool

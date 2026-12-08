@@ -8,11 +8,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    // HasApiTokens donne createToken() pour les jetons de l'API (Sanctum).
+    use HasApiTokens, HasFactory, Notifiable;
 
     public const ROLE_CLIENT = 'client';
     public const ROLE_GERANT = 'gerant';
