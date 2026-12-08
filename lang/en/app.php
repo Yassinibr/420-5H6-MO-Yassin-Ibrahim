@@ -130,6 +130,11 @@ return [
         'terme_longueur' => 'The search term must contain 2 to 50 characters.',
     ],
 
+    'api' => [
+        'introuvable' => 'Resource not found.',
+        'interdit' => 'This action is not allowed for this account.',
+    ],
+
     'validation' => [
         'required' => 'The :attribute field is required.',
         'integer' => 'The :attribute field is invalid.',

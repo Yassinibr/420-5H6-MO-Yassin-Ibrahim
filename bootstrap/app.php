@@ -28,5 +28,22 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => route('compte'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Sous /api, les erreurs (401, 403, 404, 422, 429...) sont toujours en JSON,
+        // même si le client oublie l'en-tête Accept: application/json.
+        $exceptions->shouldRenderJsonWhen(
+            fn ($request) => $request->is('api/*') || $request->expectsJson()
+        );
+
+        // Messages courts et stables pour l'API : jamais de trace, de nom de classe ou de requête SQL,
+        // même quand APP_DEBUG=true en développement.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['message' => __('app.api.introuvable')], 404);
+            }
+        });
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException $e, $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['message' => __('app.api.interdit')], 403);
+            }
+        });
     })->create();
